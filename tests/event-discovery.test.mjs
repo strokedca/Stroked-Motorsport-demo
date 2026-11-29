@@ -86,7 +86,7 @@ test('unpublished IDs are 404; outages stay retryable; sitemap includes current 
   const outage=await eventResponse(request,id,async()=>{throw Error('offline');});
   assert.equal(outage.status,503);assert.equal(outage.headers.get('retry-after'),'60');
   const map=await (await sitemapResponse(request,fetcher([row]))).text();
-  assert.equal((map.match(/<loc>/g)||[]).length,7);
+  assert.equal((map.match(/<loc>/g)||[]).length,8);
   assert.match(map,new RegExp('https://stroked.ca/events/'+id+'/'));
   assert.equal((await sitemapResponse(request,async()=>{throw Error('offline');})).status,503);
   const cancelled=await (await eventResponse(request,id,fetcher([{...row,payload:{...row.payload,status:'Cancelled'}}]))).text();
