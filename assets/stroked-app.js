@@ -60,7 +60,8 @@
    const fallback=make('div');fallback.className='event-category-art';const logo=make('img');logo.src='events-logo-1.png';logo.alt='';logo.loading='lazy';fallback.append(logo,make('span',vehicleCategories(event).length===1?window.StrokedVehicles.label(vehicleCategories(event)[0]):'Motorsports events'));media.append(fallback);
    action.textContent=event.strokedLive?'View event & RSVP':'View event / RSVP';
  }
- try{localStorage.setItem('stroked.discovery.preferences',JSON.stringify({category:el('filterCat').value,vehicleFocus:el('filterVehicleFocus').value,regions:Array.from(document.querySelectorAll('[name="filterProvince"]:checked'),n=>n.value)}));}catch{}}
- try{const pref=JSON.parse(localStorage.getItem('stroked.discovery.preferences')||'null');if(pref){if(pref.category==='Classic cars'){pref.category='Cars & trucks';pref.vehicleFocus='Classic & Antique'}if(Array.from(el('filterCat').options).some(o=>o.value===pref.category)){el('filterCat').value=pref.category;syncVehicleSearch();if(VEHICLE_FOCUS.includes(pref.vehicleFocus)&&pref.category==='Cars & trucks')el('filterVehicleFocus').value=pref.vehicleFocus;document.querySelectorAll('[name="filterProvince"]').forEach(n=>n.checked=Array.isArray(pref.regions)&&pref.regions.includes(n.value));updateProvinceSummary();}}}catch{}
+ }
+ // Every visit starts on All motorsports / All Canada so no events are hidden by an old choice.
+ try{localStorage.removeItem('stroked.discovery.preferences');}catch{}
  const originalRender=render;render=function(){originalRender();decorate();};nav.querySelector('[data-destination=browse]').setAttribute('aria-current','page');render();
 })();

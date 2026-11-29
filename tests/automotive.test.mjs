@@ -32,11 +32,13 @@ test('one main automotive category includes legacy classics, commercial shows an
   ui.reset();assert.equal(ui.filtered().length,5);assert.equal($('filterVehicleFocus').disabled,true);
  }finally{await win.happyDOM.abort();}
 });
-test('saved Classic cars searches restore as Cars & Trucks plus Classic & Antique without broadening',async()=>{
- const {win,$}=await setup({category:'Classic cars',regions:['PEI']},true);try{
-  assert.equal($('filterCat').value,'Cars & trucks');assert.equal($('filterVehicleFocus').value,'Classic & Antique');assert.equal($('vehicleFocusFilter').hidden,false);
-  const saved=JSON.parse(win.localStorage.getItem('stroked.discovery.preferences'));assert.equal(saved.category,'Cars & trucks');assert.equal(saved.vehicleFocus,'Classic & Antique');assert.deepEqual(saved.regions,['PEI']);
-  assert.match(win.document.querySelector('.app-filter-summary').textContent,/Classic & Antique/);
+test('each visit starts on All motorsports and All Canada, even with an old saved search',async()=>{
+ const {win,$}=await setup({category:'Cars & trucks',vehicleFocus:'Modern',regions:['PEI']},true);try{
+  assert.equal($('filterCat').value,'');assert.equal($('filterVehicleFocus').value,'');assert.equal($('vehicleFocusFilter').hidden,true);
+  assert.equal(win.document.querySelectorAll('[name="filterProvince"]:checked').length,0);
+  assert.equal(win.localStorage.getItem('stroked.discovery.preferences'),null);
+  $('filterCat').value='Snowmobiles';$('filterCat').dispatchEvent(new win.Event('change',{bubbles:true}));
+  assert.equal(win.localStorage.getItem('stroked.discovery.preferences'),null);
  }finally{await win.happyDOM.abort();}
 });
 test('optional automotive interests support multiple choices, edits, clearing and non-automotive submissions',async()=>{
