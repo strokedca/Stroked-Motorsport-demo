@@ -561,7 +561,7 @@
     traffic?.start();
     if(el('detailsDialog').open){const current=state.events.find(e=>e.id===selectedId);if(current?.strokedLive)window.StrokedTraffic?.action('event_open',core.eventId(current));}
     if(confirmedDraft&&user){try{await finishSignupRsvp(confirmedDraft);}catch(e){message('Unable to finish your RSVP: '+failure(e),true);}return;}
-    await refreshPublic().catch(()=>{});if(!recovery)claims?.resumeLink();if(initialUrl.searchParams.get('alerts')==='1'){openAccount('rider');if(el('strokedFollowing'))el('strokedFollowing').open=true;}
+    await refreshPublic().catch(()=>{});if(!recovery)claims?.resumeLink();if(initialUrl.searchParams.get('alerts')==='1'){openAccount('rider');if(el('strokedFollowing'))el('strokedFollowing').open=true;}else if(initialUrl.searchParams.get('join')==='1'&&!user){openAccount('rider');choose('signup');}
   }
   start();
 })();

@@ -117,3 +117,19 @@ test('date filters, month/week/list, day selection and iCalendar include the fin
     $('filterDateRange').value='full';$('filterCat').value='Cars & trucks';win.fixture.set([{...e,categories:['Cars & trucks']}]);assert.equal(win.fixture.filtered().length,1);
   }finally{await win.happyDOM.abort();}
 });
+
+test('shared links show a 1200x630 preview image on Facebook', async () => {
+  const html=await (await eventResponse(new Request('https://stroked.ca/events/'+id+'/'),id,fetcher([row]))).text();
+  assert.match(html,/<meta property="og:image" content="https:\/\/stroked\.ca\/stroked-share\.jpg">/);
+  assert.match(html,/<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">/);
+  assert.match(html,/<meta property="og:title" content="Test rally">/);
+  for (const page of ['index.html','about.html','how-it-works.html','motorsports.html','contact.html'])
+    assert.match(await readFile(new URL('../'+page,import.meta.url),'utf8'),/og:image" content="https:\/\/stroked\.ca\/stroked-share\.jpg"/,page);
+  const {siteFiles}=await import('../scripts/build-site.mjs');
+  assert.ok(siteFiles.includes('stroked-share.jpg'));
+});
+
+test('a ?join=1 link opens rider sign-up for signed-out visitors', async () => {
+  const live=await readFile(new URL('../assets/stroked-live.js',import.meta.url),'utf8');
+  assert.match(live,/searchParams\.get\('join'\)==='1'&&!user\)\{openAccount\('rider'\);choose\('signup'\);\}/);
+});
