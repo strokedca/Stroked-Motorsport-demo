@@ -49,6 +49,11 @@
   privacy.append(privacyLabel);
   privacy.append(node('p', 'This setting applies only to this browser on this device.'));
   if (privacySignal) privacy.append(node('p', 'Your browser privacy signal has disabled traffic measurement.'));
+  const policyLink = node('a', 'Read the full privacy policy');
+  policyLink.href = '/privacy.html';
+  const policyLine = node('p');
+  policyLine.append(policyLink);
+  privacy.append(policyLine);
   const privacyLink = node('button', 'Privacy information');
   privacyLink.type = 'button';
   privacyLink.className = 'traffic-privacy-link';

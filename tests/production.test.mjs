@@ -36,7 +36,7 @@ test('production upload contains the current app and routes to live services wit
     assert.match(html,/Paid bookings are not open yet/,'production clearly states that purchases are paused');
     assert.match(await readFile(join(dir,'assets/stroked-pricing.js'),'utf8'),/No GST\/HST is currently added/,'the prepared checkout keeps the tax disclosure');
     const files=(await readdir(dir,{recursive:true})).filter(p=>!['assets'].includes(p)).sort();
-    assert.deepEqual(files.filter(p=>p.endsWith('.html')),['about.html','clothing-apparel.html','contact.html','how-it-works.html','index.html','motorsports.html','unsubscribe.html'],'only the published public pages are runnable');
+    assert.deepEqual(files.filter(p=>p.endsWith('.html')),['about.html','clothing-apparel.html','contact.html','how-it-works.html','index.html','motorsports.html','privacy.html','unsubscribe.html'],'only the published public pages are runnable');
     assert.ok(files.every(p=>!/[.]sql$|[.]zip$|backup|fixture|package[-.]|test[.]/i.test(p)),'private build inputs and old clients are excluded');
     const document=new Window({settings:{disableCSSFileLoading:true,disableJavaScriptFileLoading:true,disableComputedStyleRendering:true}});
     document.document.write(html);
