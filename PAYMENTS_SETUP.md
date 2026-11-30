@@ -38,3 +38,9 @@ Public wrappers are security invokers. Privileged implementations and financial 
 - Hosted checkout pages are inspected without entering card details. No real card charge or bank payout is performed during verification. A completed buyer payment has not been independently observed in this release.
 
 References: https://docs.stripe.com/payment-links/create ; https://docs.stripe.com/payment-links/url-parameters ; https://docs.stripe.com/checkout/fulfillment ; https://support.stripe.com/questions/requirements-for-accepting-tips-or-donations ; https://supabase.com/docs/guides/database/vault
+
+## Promo codes
+
+Administrators create promo codes under My account → Promo codes. Each code gives one promotion package (for example Featured business promotion, 3 months) free of charge, for a set number of uses and an optional expiry date. Codes can be turned off at any time.
+
+A signed-in member redeems a code from Promote & advertise → Have a promo code?. Redeeming works while paid sales are paused and never opens Stripe checkout. It creates a booking with a CA$0 amount, marked as settled by the promo code, which waits under Promotion payments & bookings until an administrator reviews the artwork and publishes it with Prepare promo promotion. Each member can use a given code once. Codes and their use counts are private to administrators (`supabase/migrations/20261130120000_promo_codes.sql`).

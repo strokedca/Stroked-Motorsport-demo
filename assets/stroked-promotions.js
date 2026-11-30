@@ -67,8 +67,8 @@ window.StrokedPromotions = Object.freeze({
       const business=row.sku.startsWith('business_card_')||row.sku.startsWith('featured_business_');field('kind').value=business?'Business advertisement':'Local event';
       field('featured').checked=row.sku.startsWith('featured_');field('enhanced').checked=row.sku.startsWith('enhanced_event_');field('spotlight').checked=row.sku.startsWith('sponsor_spotlight_');
       field('start_date').min=[row.preferred_start,today()].sort().pop();field('start_date').value=field('start_date').min;field('end_date').readOnly=true;bookingDates();
-      $('sv56PromotionFormHeading').textContent='Publish paid booking';form.querySelector('button[type="submit"]').textContent='Publish Stripe-paid booking';optionsChanged();mediaPreview();
-      status('Stripe payment confirmed. Add the approved artwork and check the dates before publishing the full booked duration.');focusForm();
+      $('sv56PromotionFormHeading').textContent=row.promo_code?'Publish promo code booking':'Publish paid booking';form.querySelector('button[type="submit"]').textContent=row.promo_code?'Publish promo code booking':'Publish Stripe-paid booking';optionsChanged();mediaPreview();
+      status(row.promo_code?'Redeemed with promo code '+row.promo_code+' (no payment). Add the approved artwork and check the dates before publishing the full duration.':'Stripe payment confirmed. Add the approved artwork and check the dates before publishing the full booked duration.');focusForm();
     }
 
     function focusForm(){document.dispatchEvent(new CustomEvent('stroked:open-admin-promotions'));openAccount('organizer');section.scrollIntoView({block:'start'});field('title').focus();}
