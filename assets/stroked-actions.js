@@ -20,6 +20,7 @@
   openDayEventDetails:(...args)=>openDayEventDetails(...args),
   openDayEvents:(...args)=>openDayEvents(...args),
   openEvent:(...args)=>openEvent(...args),
+  openPastEvents:(...args)=>openPastEvents(...args),
   pickDay:(...args)=>pickDay(...args),
   removeBusiness:(...args)=>removeBusiness(...args),
   removeEvent:(...args)=>removeEvent(...args),

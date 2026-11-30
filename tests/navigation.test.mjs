@@ -42,7 +42,7 @@ test('bottom Calendar opens a month, browses both directions and restores Explor
   }finally{win.happyDOM.abort();}
 });
 
-test('discovery excludes past events by default, preserves archives and restores upcoming on reset',async()=>{
+test('past events stay out of every listing and live in the past events archive',async()=>{
   const {win,ui,$}=await setup();
   try {
     const today=ui.today(),base=new Date(today+'T12:00:00');
@@ -52,20 +52,23 @@ test('discovery excludes past events by default, preserves archives and restores
     assert.deepEqual(Array.from(ui.filtered(),e=>e.name),['Today ride','Future ride']);
     assert.equal($('eventListHeading').textContent,'Upcoming events');
     ui.all();
-    assert.equal(ui.filtered().length,3);
-    assert.equal($('eventListHeading').textContent,'Events matching your filters');
+    assert.equal(ui.filtered().length,2,'All dates no longer brings back past events');
     $('filterYear').value=String(base.getFullYear());ui.year();
     assert.equal($('filterDateRange').value,'full');
-    assert.ok(Array.from(ui.filtered(),e=>e.name).includes('Past ride'));
+    assert.ok(!Array.from(ui.filtered(),e=>e.name).includes('Past ride'));
+    assert.match($('pastEventsSummary').textContent,/Past events archive \(1\)/);
+    assert.match($('pastEventsList').textContent,/Past ride/);
+    assert.doesNotMatch($('pastEventsList').textContent,/Today ride|Future ride/);
     ui.reset();
     assert.equal($('filterYear').value,'');
     assert.equal($('filterDateRange').value,'upcoming');
     assert.equal(ui.filtered().length,2);
     ui.seed([row('Past ride',day(-1))]);
     assert.match($('cards').textContent,/No upcoming events/);
-    assert.ok($('cards').querySelector('button'));
+    assert.equal($('cards').querySelector('button').getAttribute('data-stroked-click'),'openPastEvents()');
     ui.all();
-    assert.match($('cards').textContent,/Past ride/);
+    assert.doesNotMatch($('cards').textContent,/Past ride/);
+    assert.match($('pastEventsList').textContent,/Past ride/);
   } finally {await win.happyDOM.abort()}
 });
 

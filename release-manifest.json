@@ -14,10 +14,10 @@
     "assets/stroked-traffic.js": "b12095dbba9e9e19438b513e29448208c873415fd588eb2aea6e68b6b3eda7b4",
     "assets/stroked-auth-captcha.js": "25279ffff2e6f5d976680b1b1752c379370f060aa710064b915b2d72031515c1",
     "assets/stroked-security.js": "8b2bf6dad601efaae1e8b0b0ff3c991f52f4b39a204ec3e06a8dfe4213ae404b",
-    "assets/stroked-actions.js": "79513a20e5aa485c8cd64a2b5efa8fae4b5a797ed6a05047df696a251c9889ac",
-    "assets/stroked-app.js": "4d93558d8490b4dd2b44b1a057c164eca24a9a02ca61e742fb911b6fe1935832",
-    "assets/stroked-app.css": "caca68299ab2a09eab87204637615effaaa76a0941ac0fed70c38b8426ff3705",
-    "index.html": "6093600bea081123325b0aef65bf82ad07f5696ad5da4c73fcff5c24cfec85b3",
+    "assets/stroked-actions.js": "dbe196cfba8e76aef103a610a53994604c4a67d05294f4f5f07049ee92ad9f89",
+    "assets/stroked-app.js": "fd13b5a26c42b3cc23b80fade21a9bfc25965de75dac9cc926dfea86a89a3fbd",
+    "assets/stroked-app.css": "d051c29497b73156202736eacdbce023c8f1e6b4f35ef4fc4dbccaab7ccd9d9f",
+    "index.html": "c8f215aa69b350d893d53190142bc5e941f66d89d7138f842cc9995f667a49ec",
     "events-logo-1.png": "7315576883420cd5653372e3c82f1357e0af5d03663ce4803ce6598db3bc20a7",
     "stroked-share.jpg": "4baa43772949cc23583e9fcf80a8d8fa8a69bd21795e93c1f837a9d068823e8b",
     "clothing-apparel-logo.png": "54484e08625253ddd8e624bedffda5562212dda4e25d706780a2cde4ad61448b",
@@ -51,6 +51,6 @@
     "robots.txt": "01938262823c7b0ced06b5ecdfd52874273cc6d9fcb6918a336a92e10fd272ec",
     "sitemap.xml": "f7d3865f3bba583bbdf7237de2e9e2f0c70fbff9843ef8b16b02fe73246afc97",
     "_routes.json": "e782a43227866039b590635c59c60ab740a75c10b9bd2ef5770d7a338f07ff7d",
-    "_headers": "73540e9ec146082252902b423fc4e16fc5e80a4e4670353f07626c3d4af0b4f5"
+    "_headers": "ff2b6e884bf186c0d5495f38c8e39e431a0b16c08e3378f59a2ec46becd10f0b"
   }
 }
