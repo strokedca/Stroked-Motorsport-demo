@@ -248,7 +248,7 @@
       }
     }catch{if(epoch===authEpoch&&account?.is_admin)target.append(text('p','Reports could not load. Choose Refresh to try again.'));}
   }
-  const adminSections=[['Pending','Waiting for approval'],['Approved','Approved listings'],['Requests','Changes'],['Reports','Reports'],['Promotions','Promotions'],['Payments','Payments'],['Signups','Signups'],['Traffic','Site traffic'],['Members','Members'],['Announcements','Email announcements'],['Other','Rejected listings']];
+  const adminSections=[['Pending','Waiting for approval'],['Approved','Approved listings'],['Requests','Changes'],['Reports','Reports'],['Promotions','Promotions'],['Payments','Payments & promo codes'],['Signups','Signups'],['Traffic','Site traffic'],['Members','Members'],['Announcements','Email announcements'],['Other','Rejected listings']];
   let selectedAdminSection='Pending',approvedRows=[],approvedPage=0;
   function selectAdminSection(key){
     selectedAdminSection=key;
@@ -258,7 +258,7 @@
   for(const [key,label] of adminSections){const b=text('button',label);b.type='button';b.id='sv58Tab'+key;b.dataset.label=label;b.setAttribute('aria-controls','sv58'+key);b.onclick=()=>selectAdminSection(key);el('sv58AdminNav').append(b);}
   selectAdminSection('Pending');
   if(el('sv56PromotionAdmin'))el('sv58Promotions').append(el('sv56PromotionAdmin'));
-  if(el('strokedAdminBookings'))el('sv58Payments').append(el('strokedAdminBookings'));
+  if(el('strokedAdminBookings'))el('sv58Payments').append(el('strokedAdminBookings'));if(el('strokedAdminPromoCodes'))el('sv58Payments').append(el('strokedAdminPromoCodes'));
   el('sv5SignedIn').insertBefore(el('sv5Admin'),el('sv55Organizer'));
   const organizerTools=document.createElement('details');organizerTools.id='sv58OrganizerTools';organizerTools.open=true;organizerTools.append(text('summary','My events & organizer profile'));el('sv55Organizer').before(organizerTools);organizerTools.append(el('sv55Organizer'));
   const myBookings=el('strokedMyBookings');if(myBookings){const extra=document.createElement('details');extra.id='sv58MyBookings';extra.open=true;extra.append(text('summary','My promotion bookings'));myBookings.before(extra);extra.append(myBookings);}
