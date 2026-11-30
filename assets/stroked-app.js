@@ -14,9 +14,9 @@
  const eyebrow=make('p','Born in PEI, built for Canada.');eyebrow.className='app-eyebrow';el('browse').querySelector('h2').before(eyebrow);
  const hint=make('p','Your category and region choices are remembered on this device.');hint.className='app-preferences';el('advancedSearch').before(hint);
  const quick=make('div');quick.className='app-quick';quick.setAttribute('aria-label','Quick event dates');
- const modes=[['upcoming','Upcoming'],['weekend','This weekend'],['next30','Next 30 days'],['full','All dates']];
- const shortLabels={upcoming:'Upcoming',weekend:'Weekend',next30:'30 days',full:'All dates'};
- for(const [value,label]of modes){const b=make('button');b.type='button';b.dataset.range=value;b.setAttribute('aria-label',label);const full=make('span',label),short=make('span',shortLabels[value]);full.className='date-label-full';short.className='date-label-short';b.append(full,short);b.onclick=()=>{el('filterDateRange').value=value;changeDateRange();};quick.append(b);}el('advancedSearch').before(quick);
+ const modes=[['upcoming','Upcoming'],['weekend','This weekend'],['next30','Next 30 days']];
+ const shortLabels={upcoming:'Upcoming',weekend:'Weekend',next30:'30 days'};
+ for(const [value,label]of modes){const b=make('button');b.type='button';b.dataset.range=value;b.setAttribute('aria-label',label);const full=make('span',label),short=make('span',shortLabels[value]);full.className='date-label-full';short.className='date-label-short';b.append(full,short);b.onclick=()=>{el('filterDateRange').value=value;changeDateRange();};quick.append(b);}{const b=make('button');b.type='button';b.className='secondary';b.dataset.range='past';b.setAttribute('aria-label','Past events archive');const full=make('span','Past events'),short=make('span','Past');full.className='date-label-full';short.className='date-label-short';b.append(full,short);b.onclick=()=>openPastEvents();quick.append(b);}el('advancedSearch').before(quick);
  const eventMore=make('details');eventMore.id='eventFullDetails';eventMore.open=!phone.matches;eventMore.append(make('summary','Full event details & organizer'),el('detailBody'),el('eventExtraActions'));el('rsvpForm').after(eventMore);
  const eventQuick=make('div');eventQuick.id='eventQuickActions';eventQuick.className='event-quick-actions';el('rsvpForm').before(eventQuick);
  const originalOpenEvent=openEvent;openEvent=function(id){
