@@ -141,8 +141,15 @@ test('traffic deduplicates retries and monthly visitors, separates visits, prote
     const totalsMigration = await read('supabase/migrations/20261123200000_audience_totals.sql');
     await pg.exec(totalsMigration);
     await pg.exec(totalsMigration);
-    await pg.exec("insert into stroked_analytics.monthly values('2026-12-01',2,7,12),('2027-01-01',3,11,21)");
-    const audience = () => pg.query("select public.stroked_live_v55_admin_audience_stats('2026-11-01') value");
+    // Later months are placed relative to the real current month so the test keeps passing as the calendar moves on.
+    const months = (await pg.query("select to_char(m,'YYYY-MM-DD') m from (select date_trunc('month',(now() at time zone 'America/Halifax')::date)+n*interval '1 month' m from generate_series(0,2) n) x order by m")).rows.map(row => row.m);
+    await pg.query('insert into stroked_analytics.monthly values($1::date,2,7,12),($2::date,3,11,21)', [months[1], months[2]]);
+    const audience = () => pg.query('select public.stroked_live_v55_admin_audience_stats($1::date) value', [months[0]]);
+    const yearTotals = {};
+    for (const [month, visits, page_views] of [[months[0],3,4],[months[1],7,12],[months[2],11,21]]) {
+      const year = Number(month.slice(0, 4)), total = yearTotals[year] ||= {year, visits:0, page_views:0};
+      total.visits += visits; total.page_views += page_views;
+    }
     await actor(null);
     await assert.rejects(audience, /permission denied/);
     await actor(2, 'aal2');
@@ -153,7 +160,7 @@ test('traffic deduplicates retries and monthly visitors, separates visits, prote
     const totalReport = (await audience()).rows[0].value;
     assert.deepEqual(totalReport.summary, {visitors:2, visits:3, page_views:4});
     assert.deepEqual(totalReport.all_time, {visits:21, page_views:37});
-    assert.deepEqual(totalReport.years, [{year:2027,visits:11,page_views:21},{year:2026,visits:10,page_views:16}]);
+    assert.deepEqual(totalReport.years, Object.values(yearTotals).sort((a, b) => b.year - a.year));
     assert.deepEqual(totalReport.members, {email_confirmed:2, registered:2});
     assert.equal(totalReport.historical_activity[0].requests, 34);
     assert.equal('visitors' in totalReport.all_time, false, 'monthly unique audiences are never added into a lifetime visitor claim');
@@ -169,6 +176,9 @@ test('browser tracking preserves a random identity and respects privacy, preview
     win.document.body.innerHTML = '<footer></footer><section id="sv58Traffic" hidden></section>';
     win.STROKED_CONFIG = {url:'https://example.test', publishableKey:'public-key', testing:false};
     win.fetch = async (url, options) => { calls.push({url, ...JSON.parse(options.body)}); return {status:204}; };
+    // The report fixtures describe November 2026, so the page clock is pinned there.
+    const RealDate = win.Date, fixedNow = Date.parse('2026-11-23T17:00:00Z');
+    win.Date = class extends RealDate { constructor(...args) { super(...(args.length ? args : [fixedNow])); } static now() { return fixedNow; } };
     win.eval(script);
     const privacy = win.document.querySelector('.traffic-privacy');
     const privacyLink = win.document.querySelector('footer .traffic-privacy-link');
