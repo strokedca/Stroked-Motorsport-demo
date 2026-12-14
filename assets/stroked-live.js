@@ -147,11 +147,11 @@
   join.className = 'panel rider-join';
   join.id = 'strokedRiderJoin';
   join.setAttribute('aria-label', 'Join Stroked');
-  join.append(text('h2', 'Find a ride worth joining?'),
-    text('p', 'Create a free rider account to save your Going or Interested RSVPs and follow events and organizers.'));
+  join.append(text('h2', 'Join free. Never miss a ride.'),
+    text('p', 'A free rider account lets you RSVP in one tap, turn on a reminder the day before, and get emails when new events are posted near you.'));
   const joinActions = text('div', '');
   joinActions.className = 'actions';
-  const joinButton = text('button', 'Create a free rider account');
+  const joinButton = text('button', 'Join free');
   joinButton.type = 'button';
   joinButton.onclick = () => { openAccount('rider'); choose('signup'); };
   const signInButton = text('button', 'Sign in');
@@ -160,7 +160,9 @@
   signInButton.onclick = () => { openAccount('rider'); choose('login'); };
   joinActions.append(joinButton, signInButton);
   join.append(joinActions);
-  el('eventListHeading').before(join);
+  // Sign-up prompt sits at the top of Explore events so first-time visitors see it before the video and filters.
+  const joinAnchor = document.querySelector('#browse > .stroked-intro') || el('eventListHeading');
+  joinAnchor.before(join);
   el('sv60ChooseSignup').onclick=()=>choose('signup');el('sv60ChooseLogin').onclick=()=>choose('login');
   el('sv53ResetPassword').onclick=()=>choose('reset');
   el('sv53AuthBack').onclick=()=>{authCaptcha.clear();form.hidden=true;positionAccountMessage();el('sv53Welcome').hidden=false;form.elements.namedItem('password').value='';form.elements.namedItem('confirm_password').value='';};
