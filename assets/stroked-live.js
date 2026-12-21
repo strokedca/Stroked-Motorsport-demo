@@ -18,10 +18,12 @@
         <form id="sv5Auth" hidden>
           <div class="auth-choices" aria-label="Account options"><button id="sv60ChooseLogin" type="button" class="secondary">Sign in</button><button id="sv60ChooseSignup" type="button" class="secondary">Create account</button></div>
           <h3 id="sv53AuthHeading">Sign in</h3>
-          <div id="sv55NameFields" class="grid" hidden><label>First name<input name="first_name" autocomplete="given-name" maxlength="80"></label><label>Last name<input name="last_name" autocomplete="family-name" maxlength="80"></label></div>
+          <div id="sv64JoinIntro" hidden><p>Free. RSVP to rides, get reminders, and hear about new events near you.</p><button id="sv64BrowseFirst" type="button" class="secondary">Browse events first</button></div>
+          <div id="sv55NameFields" class="grid" hidden><label>First name<input name="first_name" autocomplete="given-name" maxlength="80"></label><label id="sv64LastNameWrap">Last name<input name="last_name" autocomplete="family-name" maxlength="80"></label></div>
           <label>Email address<input name="email" type="email" autocomplete="username" required maxlength="254" autocapitalize="none" spellcheck="false"></label>
           <label id="sv55PasswordWrap">Password<input name="password" type="password" autocomplete="current-password" required minlength="1"></label>
           <label id="sv55ConfirmWrap" hidden>Confirm password<input name="confirm_password" type="password" autocomplete="new-password" minlength="12"></label>
+          <label id="sv64ShowPasswordWrap" class="check" hidden><input id="sv64ShowPassword" type="checkbox">Show password</label>
           <label id="sv63RememberWrap" class="check"><input id="sv63Remember" name="keep_signed_in" type="checkbox" checked>Keep me signed in on this device</label>
           <p id="sv63RememberHelp" class="account-help">Stay signed in when you reopen Stroked on this device.</p>
           <p id="sv61PasswordHelp" class="account-help" hidden>Use at least 12 characters for your new password.</p>
@@ -129,9 +131,14 @@
     positionAccountMessage();
     const signup=mode==='signup', reset=mode==='reset';
     el('sv53AuthHeading').textContent=signup?'Create your '+requestedType+' account':reset?'Reset your password':'Sign in to Stroked';
-    el('sv55NameFields').hidden=!signup;el('sv55ConfirmWrap').hidden=!signup;el('sv55PasswordWrap').hidden=reset;
-    el('sv63RememberWrap').hidden=reset;el('sv63RememberHelp').hidden=reset;
-    for (const name of ['first_name','last_name','confirm_password']) {form.elements.namedItem(name).required=signup;form.elements.namedItem(name).disabled=!signup;}
+    el('sv55NameFields').hidden=!signup;el('sv55PasswordWrap').hidden=reset;
+    el('sv63RememberWrap').hidden=reset||(signup&&requestedType!=='organizer');el('sv63RememberHelp').hidden=el('sv63RememberWrap').hidden;
+    // Riders get a short form: first name, email and one password they can check. Organizers keep the full form.
+    const full=signup&&requestedType==='organizer', shortForm=signup&&!full;
+    for (const [name,on] of [['first_name',signup],['last_name',full],['confirm_password',full]]) {form.elements.namedItem(name).required=on;form.elements.namedItem(name).disabled=!on;}
+    el('sv64LastNameWrap').hidden=shortForm;el('sv55ConfirmWrap').hidden=!full;
+    el('sv64ShowPasswordWrap').hidden=!shortForm;el('sv64ShowPassword').checked=false;form.elements.namedItem('password').type='password';
+    el('sv64JoinIntro').hidden=!shortForm;
     form.elements.namedItem('password').required=!reset;form.elements.namedItem('password').disabled=reset;
     form.elements.namedItem('password').minLength=signup?12:1;el('sv61PasswordHelp').hidden=!signup;
     form.elements.namedItem('password').autocomplete=signup?'new-password':'current-password';
@@ -142,6 +149,8 @@
     form.elements.namedItem(signup?'first_name':'email').focus();
     void authCaptcha.show(mode);
   }
+  el('sv64ShowPassword').onchange=()=>{form.elements.namedItem('password').type=el('sv64ShowPassword').checked?'text':'password';};
+  el('sv64BrowseFirst').onclick=()=>panel.close();
   el('sv53ShowSignup').onclick=()=>choose('signup');el('sv53ShowLogin').onclick=()=>choose('login');
   const join = document.createElement('section');
   join.className = 'panel rider-join';
@@ -352,8 +361,10 @@
   form.addEventListener('submit',async event=>{
     event.preventDefault();if(el('sv55AuthSubmit').disabled)return;
     const values=new FormData(form),email=String(values.get('email')||'').trim(),password=String(values.get('password')||'');
-    if(mode==='signup'&&password!==values.get('confirm_password')){message('The passwords do not match.',true);return;}
-    if(mode==='signup'&&(!String(values.get('first_name')||'').trim()||!String(values.get('last_name')||'').trim())){message('Enter your first and last name.',true);return;}
+    const organizerSignup=mode==='signup'&&requestedType==='organizer';
+    if(organizerSignup&&password!==values.get('confirm_password')){message('The passwords do not match.',true);return;}
+    if(mode==='signup'&&!String(values.get('first_name')||'').trim()){message('Enter your first name.',true);return;}
+    if(organizerSignup&&!String(values.get('last_name')||'').trim()){message('Enter your first and last name.',true);return;}
     if(mode==='signup'&&password.length<12){message('Use at least 12 characters for your new password.',true);return;}
     busy(form,true);message(mode==='reset'?'Sending reset email…':'Checking account…');
     try {
@@ -362,12 +373,12 @@
         message('If an account uses that email, a password reset link has been sent.');return;
       }
       authStorage.setRemember(el('sv63Remember').checked);
-      const result=await authCaptcha.run(options=>mode==='signup'?db.auth.signUp({email,password,options:{emailRedirectTo:authReturnUrl(),...options,data:{first_name:String(values.get('first_name')).trim(),last_name:String(values.get('last_name')).trim(),account_type:requestedType,...signupRsvp()}}}):db.auth.signInWithPassword({email,password,options}));
+      const result=await authCaptcha.run(options=>mode==='signup'?db.auth.signUp({email,password,options:{emailRedirectTo:authReturnUrl(),...options,data:{first_name:String(values.get('first_name')).trim(),last_name:String(values.get('last_name')||'').trim(),account_type:requestedType,...signupRsvp()}}}):db.auth.signInWithPassword({email,password,options}));
       if(result.error)throw result.error;
       el('sv63Remember').checked=authStorage.remember;rememberHelp();
       form.elements.namedItem('password').value='';form.elements.namedItem('confirm_password').value='';
       if(!result.data.session&&resumeDraft){message('Check your email. Open the confirmation link to finish your RSVP for this event. Already registered? Choose Sign in.');return;}
-      if(!result.data.session){message('Check your email and use the newest confirmation link. Then return here to sign in. If you already have an account, choose Sign in.');return;}
+      if(!result.data.session){message('Check your email and use the newest confirmation link. Not there? Look in your junk folder. Then return here to sign in. If you already have an account, choose Sign in.');return;}
       recovery=false;await refreshAccount();message(authStorage.canRemember?'Signed in.':'Signed in for this page. This browser could not save your sign-in.');
       if(resumeDraft) await finishSignupRsvp(resumeDraft);
     }catch(e){message(mode==='login'?loginFailure(e):failure(e),true);}finally{busy(form,false);}
