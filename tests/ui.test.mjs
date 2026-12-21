@@ -61,10 +61,14 @@ for(const mode of ['testing','production'])test('public cleanup, accounts, redir
   assert.equal($('strokedAdminHelp'),null,'anonymous visitors receive no administrator help section');
   $('sv5Open').click();$('sv53ShowSignup').click();assert.match($('sv53AuthHeading').textContent,/rider/);
   const f=$('sv5Auth');for(const [key,value] of Object.entries({first_name:'Test',last_name:'Rider',email:'rider@example.test',password:'Password123!',confirm_password:'Different123!'}))f.elements.namedItem(key).value=value;
-  f.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));await settle();assert.match($('sv5Message').textContent,/do not match/);assert.equal(registered,undefined);
+  assert.equal($('sv55ConfirmWrap').hidden,true,'riders type one password');assert.equal($('sv64LastNameWrap').hidden,true);assert.equal(f.elements.namedItem('confirm_password').disabled,true);assert.equal($('sv64JoinIntro').hidden,false);
+  $('sv64ShowPassword').checked=true;$('sv64ShowPassword').dispatchEvent(new win.Event('change'));assert.equal(f.elements.namedItem('password').type,'text');
   f.elements.namedItem('password').value='shortEight!';assert.equal(f.elements.namedItem('password').checkValidity(),false,'new passwords match the server minimum of twelve characters');f.elements.namedItem('password').value='Password123!';
   f.elements.namedItem('confirm_password').value='Password123!';f.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));await settle();assert.equal(registered.options.data.account_type,'rider');assert.equal(registered.options.emailRedirectTo,origin+'?auth=confirm');assert.match($('sv5Message').textContent,/Check your email/);
   $('sv5Close').click();$('sv55OrganizerOpen').click();$('sv53ShowSignup').click();assert.match($('sv53AuthHeading').textContent,/organizer/);
+  assert.equal($('sv55ConfirmWrap').hidden,false);assert.equal(f.elements.namedItem('password').type,'password','changing forms hides the password again');
+  registered=undefined;for(const [key,value] of Object.entries({last_name:'Rider',password:'Password123!',confirm_password:'Different123!'}))f.elements.namedItem(key).value=value;
+  f.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));await settle();assert.match($('sv5Message').textContent,/do not match/);assert.equal(registered,undefined);
   for(const [key,value] of Object.entries({password:'Password123!',confirm_password:'Password123!'}))f.elements.namedItem(key).value=value;
   f.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));await settle();assert.equal(registered.options.data.account_type,'organizer');
   $('sv53AuthBack').click();$('sv53ShowLogin').click();f.elements.namedItem('password').value='oldpass';assert.equal(f.checkValidity(),true,'sign-in accepts an existing password shorter than the new-account minimum');f.requestSubmit();await settle();assert.equal($('sv55Organizer').hidden,true);assert.equal($('sv5Admin').hidden,true);assert.equal($('sv55BecomeOrganizer').hidden,false);
