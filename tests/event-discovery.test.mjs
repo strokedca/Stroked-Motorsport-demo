@@ -133,3 +133,17 @@ test('a ?join=1 link opens rider sign-up for signed-out visitors', async () => {
   const live=await readFile(new URL('../assets/stroked-live.js',import.meta.url),'utf8');
   assert.match(live,/searchParams\.get\('join'\)==='1'&&!user\)\{openAccount\('rider'\);choose\('signup'\);\}/);
 });
+
+test('listings without an organizer leave it out of the search data and page', async () => {
+  const page=async club=>{
+    const win=new Window();
+    win.document.write(await (await eventResponse(new Request('https://stroked.ca/events/'+id+'/'),id,fetcher([{...row,organizer:{organization:'Submitter Name'},payload:{...row.payload,club}}]))).text());
+    const result={data:JSON.parse(win.document.querySelector('script[type="application/ld+json"]').textContent),line:win.document.querySelector('p.organizer'),html:win.document.documentElement.outerHTML};
+    await win.happyDOM.abort();return result;
+  };
+  for(const club of ['','  ',undefined]){
+    const {data,line,html}=await page(club);
+    assert.equal(data['@type'],'Event');assert.equal('organizer' in data,false);assert.equal(line,null);assert.doesNotMatch(html,/Submitter Name/);
+  }
+  assert.equal((await page('Test club')).data.organizer.name,'Test club');
+});
