@@ -38,7 +38,7 @@ test('action collector accepts public event routes, validates campaign labels an
   const body={kind:'action',action:'event_open',target_id:id,campaign:'peisa',event_id:id,visitor_id:id,path:'/events/'+id+'/',source:'facebook',user_id:'forged'};
   const request=(data=body,headers={})=>new Request('https://collector.test/',{method:'POST',headers:{origin:'https://stroked.ca',apikey:'test-key','content-type':'application/json','user-agent':'Mozilla/5.0','cf-connecting-ip':'203.0.113.9',...headers},body:JSON.stringify(data)});
   assert.equal((await handleTraffic(request(),dependencies)).status,204);assert.equal(visits.length,0);assert.equal(actions.length,1);
-  assert.equal(actions[0].p_user_id,null);assert.equal(actions[0].p_target_id,id);assert.equal(actions[0].p_campaign,'peisa');
+  assert.equal(actions[0].p_user_id,null);assert.equal((await handleTraffic(request({...body,action:'signup_submit'}),dependencies)).status,204);assert.equal(actions.pop().p_action,'signup_submit');assert.equal(actions[0].p_target_id,id);assert.equal(actions[0].p_campaign,'peisa');
   for(const change of [{campaign:'person@example.com'},{action:'account_setup'},{target_id:'pending'},{path:'/account'},{kind:'forged'}])assert.equal((await handleTraffic(request({...body,...change}),dependencies)).status,400);
   await handleTraffic(request(body,{authorization:'Bearer verified'}),dependencies);assert.equal(actions.at(-1).p_user_id,id);
   await handleTraffic(request(body,{'sec-gpc':'1'}),dependencies);assert.equal(actions.length,2);
@@ -53,10 +53,10 @@ test('browser event actions preserve recognized campaigns, deduplicate reopening
     win.eval(await readFile(new URL('../assets/stroked-traffic.js',import.meta.url),'utf8'));
     await win.StrokedTraffic.mount({db:{auth:{getSession:async()=>({data:{session:null}})}},config:win.STROKED_CONFIG}).start();
     await win.StrokedTraffic.action('event_open',id);await win.StrokedTraffic.action('event_open',id);await win.StrokedTraffic.action('share_click',id);
-    assert.equal(calls.length,3);assert.equal(calls[0].kind,undefined);assert.equal(calls[1].source,'facebook');assert.equal(calls[1].campaign,'peisa');
+    assert.equal(calls.length,3);assert.equal(calls[0].kind,undefined);await win.StrokedTraffic.signup();assert.equal(calls.length,4);assert.equal(calls[3].action,'signup_submit');assert.equal(calls[3].target_id,id);assert.equal(calls[3].source,'facebook');assert.equal(calls[1].source,'facebook');assert.equal(calls[1].campaign,'peisa');
     assert.doesNotMatch(JSON.stringify(calls),/utm_source|utm_campaign|referrer/);
     const opt=win.document.querySelector('.traffic-privacy input');opt.checked=true;opt.dispatchEvent(new win.Event('change'));
-    await win.StrokedTraffic.action('share_click','12345678-1234-4234-8234-123456789013');assert.equal(calls.length,3);
+    await win.StrokedTraffic.action('share_click','12345678-1234-4234-8234-123456789013');assert.equal(calls.length,4);
   }finally{await win.happyDOM.abort();}
 });
 

@@ -375,6 +375,7 @@
       authStorage.setRemember(el('sv63Remember').checked);
       const result=await authCaptcha.run(options=>mode==='signup'?db.auth.signUp({email,password,options:{emailRedirectTo:authReturnUrl(),...options,data:{first_name:String(values.get('first_name')).trim(),last_name:String(values.get('last_name')||'').trim(),account_type:requestedType,...signupRsvp()}}}):db.auth.signInWithPassword({email,password,options}));
       if(result.error)throw result.error;
+      if(mode==='signup')window.StrokedTraffic?.signup?.();
       el('sv63Remember').checked=authStorage.remember;rememberHelp();
       form.elements.namedItem('password').value='';form.elements.namedItem('confirm_password').value='';
       if(!result.data.session&&resumeDraft){message('Check your email. Open the confirmation link to finish your RSVP for this event. Already registered? Choose Sign in.');return;}
