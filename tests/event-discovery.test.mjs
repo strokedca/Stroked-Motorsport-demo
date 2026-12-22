@@ -147,3 +147,22 @@ test('listings without an organizer leave it out of the search data and page', a
   }
   assert.equal((await page('Test club')).data.organizer.name,'Test club');
 });
+
+test('search results show the event, date, place and a sign-up line, and the page offers sign-up', async () => {
+  const page=async change=>{
+    const win=new Window();
+    win.document.write(await (await eventResponse(new Request('https://stroked.ca/events/'+id+'/'),id,fetcher([{...row,payload:{...row.payload,...change}}]))).text());
+    const meta=name=>win.document.querySelector('meta['+name+']').getAttribute('content');
+    const result={title:win.document.title,description:meta('name="description"'),join:win.document.querySelector('#publicEventJoin a').getAttribute('href')};
+    await win.happyDOM.abort();return result;
+  };
+  const day=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,10);
+  const coming=await page({date:day(30),endDate:''});
+  assert.equal(coming.title,'Test rally');assert.equal(coming.join,'/?join=1');
+  assert.match(coming.description,/\d{4} · Summerside, PEI\. Sign up on Stroked for more info\.$/);
+  for(const status of ['Cancelled','Postponed']){
+    const result=await page({date:day(30),endDate:'',status});
+    assert.match(result.description,new RegExp('^'+status+'\\. '));assert.doesNotMatch(result.description,/Sign up/);
+  }
+  assert.doesNotMatch((await page({date:day(-9),endDate:day(-8)})).description,/Sign up/);
+});
