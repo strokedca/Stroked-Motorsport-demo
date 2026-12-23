@@ -32,6 +32,7 @@
         </form>
         <form id="sv55Recovery" hidden><h3>Choose a new password</h3><p>Use at least 12 characters for your new password.</p><label>New password<input name="password" type="password" minlength="12" autocomplete="new-password" required></label><label>Confirm new password<input name="confirm_password" type="password" minlength="12" autocomplete="new-password" required></label><label id="sv62RecoveryMfa" hidden>Authenticator code<input name="authenticator_code" type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" autocomplete="one-time-code"><span class="account-help">Use the current six-digit code from your existing authenticator.</span></label><button type="submit">Save new password</button></form>
         <div id="sv5SignedIn" hidden><div class="actions"><button id="sv5Post" type="button" hidden>Post an event</button><button id="sv55BecomeOrganizer" type="button" class="secondary" hidden>Set up an organizer account</button><button id="sv5Refresh" type="button" class="secondary">Refresh</button><button id="sv5Logout" type="button" class="secondary">Sign out</button></div>
+          <details id="strokedEmailChange" class="sv5Card"><summary>Change my email</summary><p>Your current sign-in email is <strong id="strokedEmailCurrent"></strong>. Your RSVPs, events and alerts stay with your account.</p><form id="strokedEmailForm"><label>New email<input name="new_email" type="email" maxlength="254" autocomplete="email" required></label><label>Confirm new email<input name="confirm_email" type="email" maxlength="254" autocomplete="off" required></label><p id="strokedEmailStatus" role="status"></p><button type="submit">Send confirmation link</button></form></details>
           <section id="sv55Organizer" hidden><h3>My organizer profile</h3><p class="account-help">Only the public contact details you supply below appear on your approved events. Your login email stays private.</p>
             <form id="sv53ProfileForm" class="sv5Card"><label>Club / organization name<input name="organization" maxlength="100" required minlength="2"></label><div class="grid"><label>City / town<input name="city" maxlength="80"></label><label>Province / state<input name="region" maxlength="80"></label></div><label>Public contact email<input name="public_email" type="email" maxlength="160"></label><label>Website / Facebook URL<input name="website" type="url" maxlength="300" placeholder="https://"></label><button type="submit">Save organizer profile</button></form>
             <h3>My events</h3><p class="account-help">Submissions and changes appear publicly after administrator approval.</p><div id="sv5Mine"></div>
@@ -61,6 +62,8 @@
   const initialUrl = new URL(location.href), hash = new URLSearchParams(initialUrl.hash.slice(1));
   const hasAuthLink = initialUrl.searchParams.has('auth') || initialUrl.searchParams.has('code') || hash.has('access_token') || hash.has('error');
   const authLinkError = hash.get('error_description') || initialUrl.searchParams.get('error_description');
+  // Changing an email can need a link from both inboxes. The first link returns a notice instead of a sign-in.
+  const emailChangePending = !authLinkError && /other email/i.test(hash.get('message') || ''), emailChanged = hash.get('type') === 'email_change' && hash.has('access_token');
   recovery = initialUrl.searchParams.get('auth') === 'recovery' || hash.get('type') === 'recovery';
   function positionAccountMessage() {
     const notice=el('sv5Message');
@@ -204,6 +207,8 @@
   const traffic=window.StrokedTraffic?.mount({db,rpc,config});
   function updateAccountView() {
     security?.setIdentity(user?.id||null);
+    if(el('strokedEmailChange').dataset.owner!==(user?.id||'')){el('strokedEmailChange').dataset.owner=user?.id||'';el('strokedEmailChange').open=false;el('strokedEmailForm').reset();el('strokedEmailStatus').textContent='';}
+    el('strokedEmailCurrent').textContent=user?.email||'';
     const signed=Boolean(user), organizer=Boolean(account?.account_type==='organizer'||account?.is_admin);
     promotionTools?.setAccount(account,signed);engagement?.setAccount(account,signed);announcements?.setAccount(account,signed);
     pricingTools?.setAccount(account,signed);claims?.setAccount(account,user);
@@ -416,6 +421,24 @@
       f.reset();recovery=false;updateAccountView();message('Password updated.');
     }catch(err){message(failure(err),true);}finally{code.value='';busy(f,false);}
   });
+  el('strokedEmailForm').addEventListener('submit',async e=>{
+    e.preventDefault();const f=e.currentTarget;if(f.querySelector('button').disabled)return;
+    const note=(value,error=false)=>{const p=el('strokedEmailStatus');p.textContent=value;p.classList.toggle('account-error',error);};
+    const values=new FormData(f),next=String(values.get('new_email')||'').trim(),same=(a,b)=>String(a||'').toLowerCase()===String(b||'').toLowerCase();
+    if(!same(next,String(values.get('confirm_email')||'').trim())){note('The email addresses do not match.',true);return;}
+    if(same(next,user?.email)){note('That is already your sign-in email.',true);return;}
+    const owner=user?.id,previous=user?.email;if(!owner)return;
+    busy(f,true);note('Sending confirmation link…');
+    try{
+      const assurance=await db.auth.mfa.getAuthenticatorAssuranceLevel();if(assurance.error)throw assurance.error;
+      if(assurance.data?.nextLevel==='aal2'&&assurance.data.currentLevel!=='aal2')throw Error('Enter your authenticator code under Administrator security first, then try again.');
+      const current=await db.auth.getUser();if(current.error)throw current.error;
+      if(user?.id!==owner||current.data?.user?.id!==owner)throw Error('Your sign-in changed. Please try again.');
+      const {error}=await db.auth.updateUser({email:next},{emailRedirectTo:core.callbackUrl(location.href)});if(error)throw error;
+      if(user?.id!==owner)return;
+      f.reset();note('Almost done. Open the link we sent to '+next+'. If you also get one at '+previous+', open that one too. Until then, keep signing in with '+previous+'.');
+    }catch(err){if(user?.id===owner)note(failure(err),true);}finally{busy(f,false);}
+  });
   el('sv5Logout').onclick=async()=>{
     el('sv5Logout').disabled=true;try{const {error}=await db.auth.signOut();if(error)throw error;++authEpoch;user=null;account=null;recovery=false;form.reset();el('sv63Remember').checked=authStorage.remember;rememberHelp();form.hidden=true;updateAccountView();message('Signed out.');if(el('detailsDialog').open)await loadMyRsvp();}catch(e){message(failure(e),true);}finally{el('sv5Logout').disabled=false;}
   };
@@ -577,7 +600,7 @@
   async function start(retry=true){
     changeFilters();
     let confirmedDraft=null;
-    try{const {data,error}=await db.auth.getSession();if(error)throw error;confirmedDraft=confirmedRsvp(data.session);await refreshAccount();if(hasAuthLink&&!callbackHandled){callbackHandled=true;const clean=new URL(location.href);clean.hash='';for(const k of ['auth','code','error','error_code','error_description'])clean.searchParams.delete(k);history.replaceState({},'',clean.pathname+clean.search);openAccount();if(authLinkError)message('Confirmation link: '+authLinkError+'. Request a new confirmation email.',true);else if(recovery&&!user)message('The reset link is invalid or expired. Request a new reset email.',true);else if(recovery)message('Choose and confirm your new password.');else message(user?'Email confirmed. You are signed in.':'Email link processed. Sign in to continue.');}else message(user?'Your account is ready.':'Sign in or create a free account.');}catch(e){message('Account connection: '+failure(e),true);if(retry&&navigator.onLine!==false)resumeRetry=setTimeout(()=>start(false),1500);}
+    try{const {data,error}=await db.auth.getSession();if(error)throw error;confirmedDraft=confirmedRsvp(data.session);await refreshAccount();if(hasAuthLink&&!callbackHandled){callbackHandled=true;const clean=new URL(location.href);clean.hash='';for(const k of ['auth','code','error','error_code','error_description'])clean.searchParams.delete(k);history.replaceState({},'',clean.pathname+clean.search);openAccount();if(authLinkError)message('Confirmation link: '+authLinkError+'. Request a new confirmation email.',true);else if(recovery&&!user)message('The reset link is invalid or expired. Request a new reset email.',true);else if(recovery)message('Choose and confirm your new password.');else if(emailChangePending)message('First link accepted. Now open the link we sent to your other email address to finish the change.');else if(emailChanged&&user)message('Your sign-in email is now '+user.email+'.');else message(user?'Email confirmed. You are signed in.':'Email link processed. Sign in to continue.');}else message(user?'Your account is ready.':'Sign in or create a free account.');}catch(e){message('Account connection: '+failure(e),true);if(retry&&navigator.onLine!==false)resumeRetry=setTimeout(()=>start(false),1500);}
     traffic?.start();
     if(el('detailsDialog').open){const current=state.events.find(e=>e.id===selectedId);if(current?.strokedLive)window.StrokedTraffic?.action('event_open',core.eventId(current));}
     if(confirmedDraft&&user){try{await finishSignupRsvp(confirmedDraft);}catch(e){message('Unable to finish your RSVP: '+failure(e),true);}return;}
