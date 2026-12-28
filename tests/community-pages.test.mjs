@@ -52,6 +52,24 @@ test('bike nights give the next date inside their season', () => {
   assert.equal(nextBikeNight('Thursday','May to September',now),'2027-05-06');
   assert.equal(nextBikeNight('Thursday','May to September',new Date('2027-07-01T15:00:00Z')),'2027-07-01');
 });
+test('two businesses in one town never get the same night by default', async () => {
+  await import('../assets/stroked-schedule.js');
+  const {suggest,clash,nextNight} = globalThis.StrokedSchedule, day = '2027-05-06', today = '2026-12-28';
+  const invite = (extra={}) => ({title:'B',town:'Barrie',province:'Ontario',repeat:'once',first:day,backup:'',...extra});
+  const once = (date,extra={}) => ({title:'A',town:'barrie ',province:'Ontario',repeat:'once',date,...extra});
+  assert.deepEqual(suggest(invite(),[],today),{date:day,reason:'first'});
+  assert.deepEqual(suggest(invite(),[once(day)],today),{date:'2027-05-13',reason:'moved'});
+  assert.deepEqual(suggest(invite(),[once(day),once('2027-05-13')],today),{date:'2027-05-20',reason:'moved'});
+  assert.deepEqual(suggest(invite({backup:'2027-05-07'}),[once(day)],today),{date:'2027-05-07',reason:'backup'});
+  assert.equal(suggest(invite({town:'Ottawa'}),[once(day)],today).reason,'first','another town is no clash');
+  assert.equal(suggest(invite({town:'Québec City',province:'Quebec'}),[once(day,{town:'Quebec City',province:'Quebec'})],today).reason,'moved','accents do not hide a clash');
+  const weekly = once(day,{repeat:'weekly',until:'2027-05-20'});
+  assert.equal(suggest(invite(),[weekly],today).date,'2027-05-27');
+  assert.equal(suggest(invite(),[once(day,{repeat:'weekly'})],today).reason,'full');
+  assert.equal(clash(invite({repeat:'weekly'}),day,[once('2027-06-03')]).date,'2027-06-03','a weekly night checks its later weeks');
+  assert.equal(suggest(invite({repeat:'weekly',until:'2027-05-10'}),[once(day)],today).reason,'full');
+  assert.equal(nextNight(weekly,'2027-05-08'),'2027-05-13'); assert.equal(nextNight(weekly,'2027-05-21'),''); assert.equal(nextNight(once(day),'2027-05-07'),'');
+});
 test('a failed event service gives a retry page', async () => {
   assert.equal((await communityResponse(new Request(host+'/provinces'),{now,fetcher:async () => new Response('',{status:500})})).status,503);
 });
