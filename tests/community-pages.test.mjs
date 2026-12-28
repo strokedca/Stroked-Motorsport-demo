@@ -32,13 +32,15 @@ test('public pages load, can be found in search, and hold no samples, preview no
   }
   assert.equal((await get('/provinces/maine',live)).status,404); assert.equal((await get('/photos/extra',live)).status,404); assert.equal((await get('/stories/club-profile',live)).status,404);
 });
-test('banner photos exist, carry a credit and licence, and stay out of the rider photo grids', async () => {
+test('banner photos exist, carry a credit and licence unless they are our own, and stay out of the rider photo grids', async () => {
   const seen = new Set();
   for (const path of sitemapPaths) {
     const html = await (await get(path,live)).text();
     for (const [figure,file] of html.matchAll(/<figure class="hero-photo"><img src="\/([^"]+)".*?<\/figure>/g)) {
       seen.add(file); assert.ok(siteFiles.includes(file),file); assert.ok((await readFile(new URL('../'+file,import.meta.url))).length < 400000,file);
-      assert.match(figure,/alt="[^"]{10,}"/); assert.match(figure,/commons\.wikimedia\.org/); assert.match(figure,/creativecommons\.org/);
+      assert.match(figure,/alt="[^"]{10,}"/);
+      if (file === 'assets/community/rider-photos-blue-harley.jpg') { assert.equal(path,'/photos'); assert.doesNotMatch(figure,/figcaption/); continue; }
+      assert.match(figure,/commons\.wikimedia\.org/); assert.match(figure,/creativecommons\.org/);
     }
     assert.ok(!/data-photo-grid[^>]*>\s*<(img|figure)/.test(html),path);
   }
