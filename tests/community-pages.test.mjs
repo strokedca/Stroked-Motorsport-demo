@@ -4,7 +4,7 @@ import {readFile,mkdtemp} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
 import {communityResponse,communityRoutes,provinces,sitemapPaths} from '../lib/community-pages.mjs';
-import {buildSite} from '../scripts/build-site.mjs';
+import {buildSite,siteFiles} from '../scripts/build-site.mjs';
 
 const now = new Date('2026-12-28T15:00:00Z'), host = 'https://branch.stroked-motorsport-demo.pages.dev';
 const id = n => 'a1000000-0000-4000-8000-00000000000'+n;
@@ -31,6 +31,18 @@ test('public pages load, can be found in search, and hold no samples, preview no
     assert.doesNotMatch(html,/guide ?book|United States|\bsample\b|preview only|preview-bar|noindex|\/approvals|your mailing address/i,path);
   }
   assert.equal((await get('/provinces/maine',live)).status,404); assert.equal((await get('/photos/extra',live)).status,404); assert.equal((await get('/stories/club-profile',live)).status,404);
+});
+test('banner photos exist, carry a credit and licence, and stay out of the rider photo grids', async () => {
+  const seen = new Set();
+  for (const path of sitemapPaths) {
+    const html = await (await get(path,live)).text();
+    for (const [figure,file] of html.matchAll(/<figure class="hero-photo"><img src="\/([^"]+)".*?<\/figure>/g)) {
+      seen.add(file); assert.ok(siteFiles.includes(file),file); assert.ok((await readFile(new URL('../'+file,import.meta.url))).length < 400000,file);
+      assert.match(figure,/alt="[^"]{10,}"/); assert.match(figure,/commons\.wikimedia\.org/); assert.match(figure,/creativecommons\.org/);
+    }
+    assert.ok(!/data-photo-grid[^>]*>\s*<(img|figure)/.test(html),path);
+  }
+  assert.deepEqual([...seen].sort(),siteFiles.filter(f => /^assets\/community\/.*\.jpg$/.test(f)).sort());
 });
 test('previews and the approvals page stay out of search', async () => {
   for (const [path,base] of [['/photos',host],['/approvals',live],['/approvals',host],['/provinces/maine',live]]) {
