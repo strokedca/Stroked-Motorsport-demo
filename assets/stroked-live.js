@@ -449,7 +449,7 @@
     e.preventDefault();const f=e.currentTarget;if(f.querySelector('button').disabled)return;busy(f,true);
     try{await rpc('save_profile',{p_profile:Object.fromEntries(new FormData(f))});try{await refreshAccount();await refreshPublic();message('Organizer profile saved.');}catch{message('Organizer profile saved. Account details or public listings could not refresh; try Refresh.');}}catch(err){message(failure(err),true);}finally{busy(f,false);}
   });
-  el('sv5Post').onclick=()=>{panel.close();resetEventForm();el('eventFormStatus').textContent='';tab('add');const p=account?.profile||{};el('evClub').value=p.organization||'';el('evCity').value=p.city||'';if([...el('evProv').options].some(o=>o.value===p.region))el('evProv').value=p.region;showEventState();el('evName').focus();};
+  el('sv5Post').onclick=()=>{panel.close();resetEventForm();el('eventFormStatus').textContent='';tab('add');const p=account?.profile||{};el('evClub').value=p.organization||'';el('evCity').value=p.city||'';if([...el('evProv').options].some(o=>o.value===p.region))el('evProv').value=p.region;el('evName').focus();};
   function text(tag,value){const node=document.createElement(tag);node.textContent=String(value??'');return node;}
   function card(row, expand=false) {
     const c=document.createElement('article'),p=row.payload||{};c.className='sv5Card';c.dataset.eventId=row.id;
@@ -482,15 +482,6 @@
     const payload={...row.payload};for(const k of ['name','club','city','province','date','endDate','time','startLocation','ksu','details'])payload[k]=String(values.get(k)||'').trim();window.StrokedVehicles.payload(payload,values.getAll('vehicleFocus'));busy(f,true);
     try{await engagement?.preparePayload(f,payload);await rpc('request_change',{p_event_id:row.id,p_payload:payload,p_action:values.get('request_type')});el('sv53ChangePanel').hidden=true;await refreshAccount();message('Request submitted. The public listing stays unchanged until approval.');}catch(err){message(failure(err),true);}finally{busy(f,false);}
   });
-  const states=['Alabama','Alaska','Arizona','Arkansas','California','Colorado','Connecticut','Delaware','Florida','Georgia','Hawaii','Idaho','Illinois','Indiana','Iowa','Kansas','Kentucky','Louisiana','Maine','Maryland','Massachusetts','Michigan','Minnesota','Mississippi','Missouri','Montana','Nebraska','Nevada','New Hampshire','New Jersey','New Mexico','New York','North Carolina','North Dakota','Ohio','Oklahoma','Oregon','Pennsylvania','Rhode Island','South Carolina','South Dakota','Tennessee','Texas','Utah','Vermont','Virginia','Washington','West Virginia','Wisconsin','Wyoming','District of Columbia'];
-  for(const id of ['sv54State','sv54EventState'])for(const stateName of states){const o=text('option',stateName);o.value=stateName;el(id).append(o);}
-  function showEventState(){const us=el('evProv').value==='United States';el('sv54EventStateWrap').hidden=!us;el('sv54EventState').required=us;if(!us)el('sv54EventState').value='';}
-  el('evProv').addEventListener('change',showEventState);showEventState();
-  const previousFilter=getFiltered;
-  getFiltered=function(){if(el('sv54Country').closest('.sv54-filter-row').hidden)return previousFilter();const country=el('sv54Country').value,st=el('sv54State').value,when=el('sv54When').value;const now=new Date();let lo='',hi='';if(when==='upcoming')lo=core.day(now);if(when==='month'){lo=core.day(new Date(now.getFullYear(),now.getMonth(),1));hi=core.day(new Date(now.getFullYear(),now.getMonth()+1,0));}if(when==='weekend'){const sat=new Date(now);sat.setDate(sat.getDate()+(sat.getDay()===0?-1:(6-sat.getDay()+7)%7));const sun=new Date(sat);sun.setDate(sun.getDate()+1);lo=core.day(sat);hi=core.day(sun);}return previousFilter().filter(e=>{const us=e.province==='United States'||states.includes(e.province);return(country==='all'||(country==='us'?us:!us))&&(!st||(us&&(e.state||e.province)===st))&&(!lo||eventEndDay(e)>=lo)&&(!hi||e.date<=hi);});};
-  function changeFilters(){if(el('sv54Country').closest('.sv54-filter-row').hidden){el('sv54Country').value='all';el('sv54State').value='';el('sv54When').value='';render();return;}const us=el('sv54Country').value==='us';el('sv54State').disabled=!us;if(!us)el('sv54State').value='';if(el('sv54When').value){el('filterYear').value='';el('filterDateRange').value='full';changeDateRange();}render();}
-  for(const id of ['sv54Country','sv54State','sv54When'])el(id).addEventListener('change',changeFilters);
-  const previousReset=resetEventSearch;resetEventSearch=function(){el('sv54Country').value='all';el('sv54State').value='';el('sv54When').value='';previousReset();changeFilters();};
   const demoCounts=counts;counts=function(event){if(!event.strokedLive)return demoCounts(event);const c=totals.get(core.eventId(event));return c?{people:c.attendees,interested:c.interested,responded:c.going+c.interested}:{people:'—',interested:'—',responded:'—'};};
   const demoManage=renderManage;renderManage=function(){const all=state.events;state.events=all.filter(e=>!e.strokedLive);try{demoManage();}finally{state.events=all;}};
   const demoReset=resetDemo;resetDemo=function(){const live=state.events.filter(e=>e.strokedLive);demoReset();for(const event of live)if(!state.events.some(e=>e.id===event.id))state.events.push(event);render();};
@@ -510,7 +501,7 @@
   // Home page total: upcoming, not cancelled, in Canada. Hidden until the live list loads.
   function updateEventCount(){
     const box=el('strokedEventCount');if(!box)return;
-    const total=countsReady?state.events.filter(e=>e.strokedLive&&e.status!=='Cancelled'&&e.province!=='United States'&&eventEndDay(e)>=todayDay()).length:0;
+    const total=countsReady?state.events.filter(e=>e.strokedLive&&e.status!=='Cancelled'&&eventEndDay(e)>=todayDay()).length:0;
     box.hidden=total<1;box.replaceChildren(text('strong',total.toLocaleString('en-CA')),document.createTextNode(total===1?' upcoming event across Canada':' upcoming events across Canada'));
   }
   function updateLiveStats(){updateEventCount();const e=state.events.find(x=>x.id===selectedId);if(!e?.strokedLive||!el('detailsDialog').open)return;const c=totals.get(core.eventId(e)),stats=el('detailBody').querySelector('.stats');if(stats){stats.replaceChildren();for(const [v,label] of [[c?.attendees,'Going on Stroked'],[c?.interested,'interested']]){const div=text('div','');div.append(text('strong',countsReady&&c?v:'—'),text('small',label));stats.append(div);}}}
@@ -598,7 +589,7 @@
   });
   window.addEventListener('online', () => resumeSite());
   async function start(retry=true){
-    changeFilters();
+    render();
     let confirmedDraft=null;
     try{const {data,error}=await db.auth.getSession();if(error)throw error;confirmedDraft=confirmedRsvp(data.session);await refreshAccount();if(hasAuthLink&&!callbackHandled){callbackHandled=true;const clean=new URL(location.href);clean.hash='';for(const k of ['auth','code','error','error_code','error_description'])clean.searchParams.delete(k);history.replaceState({},'',clean.pathname+clean.search);openAccount();if(authLinkError)message('Confirmation link: '+authLinkError+'. Request a new confirmation email.',true);else if(recovery&&!user)message('The reset link is invalid or expired. Request a new reset email.',true);else if(recovery)message('Choose and confirm your new password.');else if(emailChangePending)message('First link accepted. Now open the link we sent to your other email address to finish the change.');else if(emailChanged&&user)message('Your sign-in email is now '+user.email+'.');else message(user?'Email confirmed. You are signed in.':'Email link processed. Sign in to continue.');}else message(user?'Your account is ready.':'Sign in or create a free account.');}catch(e){message('Account connection: '+failure(e),true);if(retry&&navigator.onLine!==false)resumeRetry=setTimeout(()=>start(false),1500);}
     traffic?.start();

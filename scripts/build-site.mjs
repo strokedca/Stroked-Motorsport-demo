@@ -2,9 +2,10 @@ import {readFile,writeFile,mkdir,rm} from 'node:fs/promises';
 import {resolve,dirname,join} from 'node:path';
 import {fileURLToPath,pathToFileURL} from 'node:url';
 import {createHash} from 'node:crypto';
+import {communityRoutes} from '../lib/community-pages.mjs';
 
 const root=fileURLToPath(new URL('../',import.meta.url));
-export const siteFiles=Object.freeze(['assets/stroked-claims.js','assets/stroked-event-page.css','assets/stroked-event-page.js','assets/stroked-intro.css','assets/stroked-intro.js','assets/stroked-intro-30s.mp4','assets/stroked-intro-poster.jpg','assets/stroked-intro.en.vtt','assets/stroked-traffic.js','assets/stroked-auth-captcha.js','assets/stroked-security.js','assets/stroked-actions.js','assets/stroked-app.js','assets/stroked-app.css','index.html','events-logo-1.png','stroked-share.jpg','clothing-apparel-logo.png','assets/stroked-config.js','assets/stroked-core.js','assets/stroked-live.js','assets/stroked-engagement.js','assets/stroked-announcements.js','assets/stroked-unsubscribe.js','unsubscribe.html','assets/stroked-live.css','assets/stroked-payments-config.js','assets/stroked-support.js','assets/stroked-support.css','assets/stroked-promotions.js','assets/stroked-promotions.css','assets/stroked-information.js','assets/stroked-information.css','assets/stroked-sales-pitch.js','assets/stroked-pricing.js','assets/stroked-pricing.css','assets/stroked-pages.css','assets/stroked-pages-nav.js','assets/stroked-tour.js','about.html','how-it-works.html','motorsports.html','clothing-apparel.html','contact.html','privacy.html','guides.html','guides/snowmobile-poker-run.html','guides/maritime-trail-permits.html','guides/maritimes-motorcycle-rides.html','guides/plan-a-poker-run.html','assets/stroked-pwa.js','manifest.webmanifest','sw.js','offline.html','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png','icons/favicon-48.png']);
+export const siteFiles=Object.freeze(['assets/stroked-claims.js','assets/stroked-event-page.css','assets/stroked-event-page.js','assets/stroked-intro.css','assets/stroked-intro.js','assets/stroked-intro-30s.mp4','assets/stroked-intro-poster.jpg','assets/stroked-intro.en.vtt','assets/stroked-traffic.js','assets/stroked-auth-captcha.js','assets/stroked-security.js','assets/stroked-actions.js','assets/stroked-app.js','assets/stroked-app.css','index.html','events-logo-1.png','stroked-share.jpg','clothing-apparel-logo.png','assets/stroked-config.js','assets/stroked-core.js','assets/stroked-live.js','assets/stroked-engagement.js','assets/stroked-announcements.js','assets/stroked-unsubscribe.js','unsubscribe.html','assets/stroked-live.css','assets/stroked-payments-config.js','assets/stroked-support.js','assets/stroked-support.css','assets/stroked-promotions.js','assets/stroked-promotions.css','assets/stroked-information.js','assets/stroked-information.css','assets/stroked-sales-pitch.js','assets/stroked-pricing.js','assets/stroked-pricing.css','assets/stroked-pages.css','assets/stroked-pages-nav.js','assets/stroked-tour.js','about.html','how-it-works.html','motorsports.html','clothing-apparel.html','contact.html','privacy.html','guides.html','guides/snowmobile-poker-run.html','guides/maritime-trail-permits.html','guides/maritimes-motorcycle-rides.html','guides/plan-a-poker-run.html','assets/stroked-pwa.js','manifest.webmanifest','sw.js','offline.html','icons/icon-192.png','icons/icon-512.png','icons/icon-maskable-512.png','icons/apple-touch-icon.png','icons/favicon-48.png','assets/stroked-community.css','assets/stroked-community.js','assets/community/sample-coast.svg','assets/community/sample-sled.svg','assets/community/sample-trail.svg','assets/community/sample-car.svg','assets/community/sample-lighthouse.svg','assets/community/find-us-on-stroked.svg']);
 
 export function resolveBuildMode(branch=process.env.CF_PAGES_BRANCH,requested=process.env.STROKED_BUILD_MODE){
   const mode=requested||(branch==='main'?'production':'testing');
@@ -18,6 +19,15 @@ function replaceOnce(source,pattern,after){
   return source.replace(pattern,after);
 }
 
+// The rider pages are only linked from previews until the owner approves them.
+const communityLinks=[['/provinces','Your province','Events, clubs, shops and photos close to home.'],['/photos','Rider photos','Send yours in.'],['/stories','Stories','Clubs, riders and rallies.'],['/bike-nights','Bike nights','Weekly meets near your town.'],['/host-a-bike-night','Host a bike night','For businesses. Invite riders over.'],['/wheres-this','Where’s this?','The photo game.'],['/make-a-day','Make a day of it','An event, a ride and a stop.'],['/good-stops','Good stops','Places riders recommend.'],['/newsletter','Newsletter','What’s on near you, monthly.']];
+function addCommunityLinks(html){
+  const menu='<details class="site-pages-menu"><summary>Riders</summary><div>'+communityLinks.map(([href,label])=>'<a href="'+href+'">'+label+'</a>').join('')+'</div></details>\n';
+  const strip='<section class="rider-links" aria-labelledby="riderLinksHeading"><style>.rider-links{margin:28px 0}.rider-links>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rider-links a{display:block;min-height:92px;padding:14px 16px;border:1px solid #405064;border-left:5px solid #d2473d;border-radius:10px;background:#1d2632;color:#fff;text-decoration:none;font-weight:700}.rider-links small{display:block;margin-top:5px;color:#bdc8d6;font-weight:400;font-size:14px}@media(max-width:720px){.rider-links>div{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><h2 id="riderLinksHeading">For riders</h2><div>'+communityLinks.map(([href,label,text])=>'<a href="'+href+'">'+label+'<small>'+text+'</small></a>').join('')+'</div></section>\n';
+  html=replaceOnce(html,/<details class="site-pages-menu"><summary>About &amp; Help<\/summary>/,menu+'<details class="site-pages-menu"><summary>About &amp; Help</summary>');
+  return replaceOnce(html,/<div class="calendar-utilities">/,strip+'<div class="calendar-utilities">');
+}
+
 export async function buildSite({mode='testing',outDir=join(root,'dist')}={}){
   if(!['production','testing'].includes(mode))throw new Error('Unknown build mode');
   const output=resolve(outDir);
@@ -29,6 +39,7 @@ export async function buildSite({mode='testing',outDir=join(root,'dist')}={}){
     html=replaceOnce(html,/<title>Stroked Motorsports Events<\/title>/,'<title>Stroked Motorsports Events'+(mode==='testing'?' — Testing Release':'')+'</title>');
     html=replaceOnce(html,/<header>/,'<header>'+(mode==='testing'?'<span class="tag">TESTING RELEASE</span>':''));
     html=replaceOnce(html,/<meta name="robots" content="index, follow">/,'<meta name="robots" content="'+(mode==='testing'?'noindex, nofollow':'index, follow')+'">');
+    if(mode==='testing')html=addCommunityLinks(html);
     contents.set('index.html',Buffer.from(html));
     let config=contents.get('assets/stroked-config.js').toString('utf8');
     config=replaceOnce(config,/rpcPrefix: '(?:stroked_v55_|stroked_live_v55_)'/,"rpcPrefix: '"+(mode==='production'?'stroked_live_v55_':'stroked_v55_')+"'");
@@ -48,7 +59,7 @@ export async function buildSite({mode='testing',outDir=join(root,'dist')}={}){
   }
   contents.set('robots.txt',mode==='production'?await readFile(join(root,'robots.txt')):Buffer.from('User-agent: *\nDisallow: /\n'));
   if(mode==='production')contents.set('sitemap.xml',await readFile(join(root,'sitemap.xml')));
-  contents.set('_routes.json',Buffer.from(JSON.stringify({version:1,include:['/events/*','/sitemap.xml'],exclude:[]})+'\n'));
+  contents.set('_routes.json',Buffer.from(JSON.stringify({version:1,include:['/events/*','/sitemap.xml',...(mode==='testing'?communityRoutes.flatMap(path=>[path,path+'/*']):[])],exclude:[]})+'\n'));
   const inlineScripts=[...contents.get('index.html').toString('utf8').matchAll(/<script>([\s\S]*?)<\/script>/g)].map(m=>"'sha256-"+createHash('sha256').update(m[1]).digest('base64')+"'").join(' ');
   const csp="default-src 'self'; script-src 'self' "+inlineScripts+" https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.110.1/dist/umd/supabase.min.js https://challenges.cloudflare.com; script-src-attr 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://*.supabase.co https://*.stripe.com https://*.link.com; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://*.stripe.com https://*.link.com; frame-src https://*.stripe.com https://*.link.com https://challenges.cloudflare.com; font-src 'self' data:; object-src 'none'; frame-ancestors 'none'; base-uri 'self'; form-action 'self' https://*.stripe.com https://*.link.com";
   contents.set('_headers',Buffer.from('/*\n  Cache-Control: no-cache\n  X-Content-Type-Options: nosniff\n  X-Frame-Options: DENY\n  Strict-Transport-Security: max-age=31536000\n  Permissions-Policy: camera=(), microphone=(), geolocation=()\n  Referrer-Policy: same-origin\n  Content-Security-Policy: '+csp+'\n'+(mode==='testing'?'  X-Robots-Tag: noindex, nofollow\n':'')));
@@ -63,7 +74,7 @@ export async function buildSite({mode='testing',outDir=join(root,'dist')}={}){
 if(process.argv[1]&&pathToFileURL(resolve(process.argv[1])).href===import.meta.url){
   const mode=resolveBuildMode(process.env.CF_PAGES_BRANCH,process.argv[2]||process.env.STROKED_BUILD_MODE);
   const manifest=await buildSite({mode});
-  const paths=['assets/stroked-event-page.css','assets/stroked-live.css','assets/stroked-config.js','assets/stroked-core.js','assets/stroked-traffic.js','assets/stroked-event-page.js'];
+  const paths=['assets/stroked-event-page.css','assets/stroked-live.css','assets/stroked-config.js','assets/stroked-core.js','assets/stroked-traffic.js','assets/stroked-event-page.js','assets/stroked-pages.css','assets/stroked-community.css','assets/stroked-community.js'];
   await mkdir(join(root,'lib'),{recursive:true});
   await writeFile(join(root,'lib/event-asset-versions.mjs'),'// Generated by the site build for the event-page worker.\nexport const eventAssetVersions = Object.freeze('+JSON.stringify(Object.fromEntries(paths.map(path=>[path,manifest.files[path].slice(0,12)])),null,2)+');\n');
   process.stdout.write('Built '+mode+' website in dist/\n');
