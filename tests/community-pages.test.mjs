@@ -94,6 +94,7 @@ test('both builds link to the rider pages, and US choices are gone', async () =>
     const html = await readFile(join(dir,'index.html'),'utf8'), routes = await readFile(join(dir,'_routes.json'),'utf8');
     assert.ok(html.includes('href="/bike-nights"')); assert.ok(routes.includes('/bike-nights')); assert.ok(html.includes('stroked-join.js')); assert.match(html,/stroked-rider-admin\.js[^]*stroked-live\.js/); assert.doesNotMatch(html,/href="\/approvals"/);
     assert.match(html,/<section id="browse">\n<nav class="rider-links"/,'rider buttons sit at the top');
+    assert.equal(html.match(/<nav class="rider-links"[^]*?<\/nav>/)[0].match(/<a /g).length,4); assert.doesNotMatch(html,/href="\/stories"/,'Stories waits for its first story');
     assert.doesNotMatch(html,/United States|U\.S\. state/);
     if (mode === 'production') assert.match(await readFile(join(dir,'sitemap.xml'),'utf8'),/https:\/\/stroked\.ca\/provinces\/ontario<\/loc>/);
   }
