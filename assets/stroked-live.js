@@ -141,7 +141,7 @@
     for (const [name,on] of [['first_name',signup],['last_name',full],['confirm_password',full]]) {form.elements.namedItem(name).required=on;form.elements.namedItem(name).disabled=!on;}
     el('sv64LastNameWrap').hidden=shortForm;el('sv55ConfirmWrap').hidden=!full;
     el('sv64ShowPasswordWrap').hidden=!shortForm;el('sv64ShowPassword').checked=false;form.elements.namedItem('password').type='password';
-    el('sv64JoinIntro').hidden=!shortForm;
+    el('sv64JoinIntro').hidden=!shortForm;window.StrokedJoin?.show(form,signup);
     form.elements.namedItem('password').required=!reset;form.elements.namedItem('password').disabled=reset;
     form.elements.namedItem('password').minLength=signup?12:1;el('sv61PasswordHelp').hidden=!signup;
     form.elements.namedItem('password').autocomplete=signup?'new-password':'current-password';
@@ -353,6 +353,7 @@
     const result=await db.auth.getUser();if(epoch!==authEpoch)return;
     user=checkedUser(result);account=null;updateAccountView();
     if(!user)return;
+    window.StrokedJoin?.finish(db,user);
     try {
       const [own,rows]=await Promise.all([rpc('my_account'),rpc('my_events')]);if(epoch!==authEpoch)return;
       account=own;myRows=Array.isArray(rows)?rows:[];updateAccountView();await security?.refresh();if(epoch!==authEpoch)return;
@@ -378,7 +379,7 @@
         message('If an account uses that email, a password reset link has been sent.');return;
       }
       authStorage.setRemember(el('sv63Remember').checked);
-      const result=await authCaptcha.run(options=>mode==='signup'?db.auth.signUp({email,password,options:{emailRedirectTo:authReturnUrl(),...options,data:{first_name:String(values.get('first_name')).trim(),last_name:String(values.get('last_name')||'').trim(),account_type:requestedType,...signupRsvp()}}}):db.auth.signInWithPassword({email,password,options}));
+      const result=await authCaptcha.run(options=>mode==='signup'?db.auth.signUp({email,password,options:{emailRedirectTo:authReturnUrl(),...options,data:{first_name:String(values.get('first_name')).trim(),last_name:String(values.get('last_name')||'').trim(),account_type:requestedType,...signupRsvp(),...(window.StrokedJoin?.values(form)||{})}}}):db.auth.signInWithPassword({email,password,options}));
       if(result.error)throw result.error;
       if(mode==='signup')window.StrokedTraffic?.signup?.();
       el('sv63Remember').checked=authStorage.remember;rememberHelp();

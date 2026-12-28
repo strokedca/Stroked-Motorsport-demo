@@ -8,7 +8,7 @@ test('proposed rider features: approval first, private data, scheduling, consent
  await pg.exec('create table stroked_live_v55.member_blocks(user_id uuid primary key)');
  for(const f of ['follows_and_discovery_emails.sql','alert_region_aliases.sql','member_announcements.sql'])await pg.exec(await read('../supabase/fixes/'+f));
  const before=(await pg.query('select count(*)::int n from public.stroked_v5_events')).rows[0].n;
- await pg.exec(await read('../supabase/proposed/rider_community.sql'));
+ await pg.exec(await read('../supabase/fixes/rider_community.sql'));
  assert.equal((await pg.query('select count(*)::int n from public.stroked_v5_events')).rows[0].n,before);
  const id=n=>'12345678-0000-4000-8000-'+String(n).padStart(12,'0');
  for(const n of [1,2,3,4,5])await pg.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,$3)',[id(n),'m'+n+'@example.test',n===5?null:new Date()]);

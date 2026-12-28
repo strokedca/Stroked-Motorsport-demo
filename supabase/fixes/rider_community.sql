@@ -1,4 +1,4 @@
--- PROPOSED, NOT APPLIED. Needs the owner's approval before it runs anywhere.
+-- Applied to the live project 2026-12-28 as migration rider_community, with the owner's approval.
 -- Adds rider photos and suggestions, bike nights, stories and the monthly newsletter.
 -- Nothing here changes or deletes an existing event, member, RSVP or email choice.
 begin;
