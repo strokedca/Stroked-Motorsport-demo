@@ -52,6 +52,10 @@ test('sign in and sign up are in the header of every rider page', async () => {
     assert.match(header,/data-visitor href="\/\?join=1">Join free/,path); assert.match(header,/data-visitor href="\/\?alerts=1">Sign in/,path); assert.match(header,/data-account hidden/,path);
   }
 });
+test('the photo game is open to every category', async () => {
+  const html = await (await get('/wheres-this',live)).text();
+  for (const kind of ['Motorcycles','snowmobiles','ATVs','side-by-sides','dirt bikes','cars and trucks']) assert.ok(html.split('Whatever you ride or drive')[1].includes(kind),kind);
+});
 test('previews and the approvals page stay out of search', async () => {
   for (const [path,base] of [['/photos',host],['/provinces/maine',live]]) {
     const response = await get(path,base); assert.match(response.headers.get('X-Robots-Tag'),/noindex/); assert.equal(response.headers.get('Cache-Control'),'no-store'); assert.match(await response.text(),/content="noindex/);
