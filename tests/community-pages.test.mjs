@@ -32,13 +32,15 @@ test('public pages load, can be found in search, and hold no samples, preview no
   }
   assert.equal((await get('/provinces/maine',live)).status,404); assert.equal((await get('/photos/extra',live)).status,404); assert.equal((await get('/stories/club-profile',live)).status,404);
 });
-test('banner photos exist, carry a credit and licence, and stay out of the rider photo grids', async () => {
+test('banner photos exist, carry a credit and licence unless they are our own, and stay out of the rider photo grids', async () => {
   const seen = new Set();
   for (const path of sitemapPaths) {
     const html = await (await get(path,live)).text();
     for (const [figure,file] of html.matchAll(/<figure class="hero-photo"><img src="\/([^"]+)".*?<\/figure>/g)) {
       seen.add(file); assert.ok(siteFiles.includes(file),file); assert.ok((await readFile(new URL('../'+file,import.meta.url))).length < 400000,file);
-      assert.match(figure,/alt="[^"]{10,}"/); assert.match(figure,/commons\.wikimedia\.org/); assert.match(figure,/creativecommons\.org/);
+      assert.match(figure,/alt="[^"]{10,}"/);
+      if (file === 'assets/community/rider-photos-blue-harley.jpg') { assert.equal(path,'/photos'); assert.doesNotMatch(figure,/figcaption/); continue; }
+      assert.match(figure,/commons\.wikimedia\.org/); assert.match(figure,/creativecommons\.org/);
     }
     assert.ok(!/data-photo-grid[^>]*>\s*<(img|figure)/.test(html),path);
   }
@@ -94,6 +96,7 @@ test('both builds link to the rider pages, and US choices are gone', async () =>
     const html = await readFile(join(dir,'index.html'),'utf8'), routes = await readFile(join(dir,'_routes.json'),'utf8');
     assert.ok(html.includes('href="/bike-nights"')); assert.ok(routes.includes('/bike-nights')); assert.ok(html.includes('stroked-join.js')); assert.match(html,/stroked-rider-admin\.js[^]*stroked-live\.js/); assert.doesNotMatch(html,/href="\/approvals"/);
     assert.match(html,/<section id="browse">\n<nav class="rider-links"/,'rider buttons sit at the top');
+    assert.equal(html.match(/<nav class="rider-links"[^]*?<\/nav>/)[0].match(/<a /g).length,4); assert.doesNotMatch(html,/href="\/stories"/,'Stories waits for its first story');
     assert.doesNotMatch(html,/United States|U\.S\. state/);
     if (mode === 'production') assert.match(await readFile(join(dir,'sitemap.xml'),'utf8'),/https:\/\/stroked\.ca\/provinces\/ontario<\/loc>/);
   }

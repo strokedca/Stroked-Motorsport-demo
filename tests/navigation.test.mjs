@@ -11,7 +11,7 @@ async function setup(app=false,width=1024) {
   const inline=[...win.document.querySelectorAll('script:not([src])')].map(s=>s.textContent).join('\n');
   const appSource=app?await readFile(new URL('../assets/stroked-app.js',import.meta.url),'utf8'):'';
   const actionSource=await readFile(new URL('../assets/stroked-actions.js',import.meta.url),'utf8');
-  win.eval(inline+'\n'+actionSource+'\n'+appSource+`\nwindow.navigationTest={move:moveMonth,today:todayDay,filtered:getFiltered,reset:resetEventSearch,all:showAllEventDates,range:changeDateRange,year:changeEventYear,open:openEvent,seed:rows=>{state.events=rows.map(normalize);render()}};`);
+  win.eval(inline+'\n'+actionSource+'\n'+appSource+`\nwindow.navigationTest={move:moveMonth,today:todayDay,filtered:getFiltered,reset:resetEventSearch,all:showAllEventDates,range:changeDateRange,year:changeEventYear,open:openEvent,seed:rows=>{state.events=rows.map(normalize);render()},toggle:toggleProvince};`);
   return {win,ui:win.navigationTest,$:id=>win.document.getElementById(id)};
 }
 
@@ -116,6 +116,7 @@ test('phone event details expose useful actions and preserve full untrusted desc
   try{
     const details='<img src=x onerror=alert(1)> '+('A charity ride with registration and route information. '.repeat(8));
     ui.seed([{id:'polish-test',name:'Polish ride',club:'Club',city:'Charlottetown',province:'PEI',date:ui.today(),time:'',categories:['Motorcycles'],details,rsvps:[]}]);
+    ui.toggle('PEI');
     ui.open('polish-test');
     assert.match($('detailSummary').textContent,/charity ride/);assert.equal($('detailSummary').querySelector('.event-brief img'),null);
     assert.match($('detailSummary').textContent,/Meeting point to be confirmed/);
@@ -125,5 +126,38 @@ test('phone event details expose useful actions and preserve full untrusted desc
     assert.ok($('detailBody').textContent.includes(details));
     ui.open('polish-test');assert.equal($('eventQuickActions').querySelectorAll('button').length,2,'reopening never duplicates actions');
     const art=$('cards').querySelector('.event-category-art');assert.ok(art);assert.match(art.textContent,/Motorcycles/);
+  }finally{await win.happyDOM.abort();}
+});
+
+test('Explore lists every province with its count, opens to five events and follows the chosen category',async()=>{
+  const {win,ui,$}=await setup(true,390);
+  try{
+    const row=(i,province,category)=>({id:'drop-'+i,name:'Ride '+i,club:'Club',city:'Town',province,date:ui.today(),categories:[category],rsvps:[]});
+    ui.seed([...Array.from({length:7},(_,i)=>row(i,'Ontario','Motorcycles')),row(7,'Prince Edward Island','Snowmobiles'),row(8,'ON','Snowmobiles')]);
+    const toggles=()=>[...$('cards').querySelectorAll('.province-toggle')],count=key=>toggles().find(b=>b.dataset.province===key).querySelector('small').textContent;
+    assert.equal(toggles().length,13);assert.equal(count('Ontario'),'8 events');assert.equal(count('PEI'),'1 event');assert.equal(count('Nunavut'),'0 events');
+    assert.equal($('cards').querySelectorAll('article.card').length,0,'nothing is open on a first visit');
+    toggles().find(b=>b.dataset.province==='Ontario').click();
+    assert.equal(win.document.activeElement.dataset.province,'Ontario','focus stays on the province');assert.equal(win.document.activeElement.getAttribute('aria-expanded'),'true');
+    assert.equal($('cards').querySelectorAll('article.card').length,5);
+    assert.doesNotMatch($('cards').textContent,/going on Stroked/,'empty response totals stay off the list');
+    $('cards').querySelector('.province-more button').click();assert.equal($('cards').querySelectorAll('article.card').length,8);
+    win.document.querySelector('.app-categories [data-category="Snowmobiles"]').click();
+    assert.equal(count('Ontario'),'1 event');assert.equal(win.document.querySelector('.app-categories [aria-pressed="true"]').textContent,'Snowmobiles');
+    toggles().find(b=>b.dataset.province==='Nunavut').click();assert.match($('province-nunavut').textContent,/Post an event free/);
+    assert.equal(win.localStorage.getItem('stroked.home.province'),'Nunavut');
+  }finally{await win.happyDOM.abort();}
+});
+
+test('a search or a date choice shows one list by date across provinces, ten at a time',async()=>{
+  const {win,ui,$}=await setup(true,390);
+  try{
+    ui.seed(Array.from({length:14},(_,i)=>({id:'flat-'+i,name:'Ride '+i,club:'Club',city:'Town',province:i%2?'PEI':'Nova Scotia',date:ui.today(),categories:['Motorcycles'],rsvps:[]})));
+    win.document.querySelector('.app-quick [data-range="next30"]').click();
+    assert.equal($('cards').querySelector('.province-toggle'),null);assert.equal($('cards').querySelectorAll('article.card').length,10);
+    $('cards').querySelector('.show-more').click();assert.equal($('cards').querySelectorAll('article.card').length,14);assert.equal($('cards').querySelector('.show-more'),null);
+    ui.reset();assert.equal($('cards').querySelectorAll('.province-toggle').length,13);
+    $('search').value='Ride 13';$('search').dispatchEvent(new win.Event('input',{bubbles:true}));
+    assert.equal($('cards').querySelectorAll('article.card').length,1);
   }finally{await win.happyDOM.abort();}
 });
