@@ -40,8 +40,11 @@
           </section>
           <section id="sv5Admin" hidden><h3>Administration</h3>
             <nav id="sv58AdminNav" class="admin-section-nav" aria-label="Administration sections"></nav>
-            <section id="sv58Pending"><h3>Waiting for approval</h3><div id="sv5Queue"></div></section>
+            <section id="sv58Pending"><h3>Waiting for approval</h3><h4>From riders</h4><div id="strokedRiderQueue"></div><h4>Event listings</h4><div id="sv5Queue"></div></section>
             <section id="sv58Approved" hidden><h3>Approved listings</h3><label for="sv58ApprovedSearch">Find an approved listing</label><input id="sv58ApprovedSearch" type="search" placeholder="Event, organizer, town or venue"><div id="sv58ApprovedList"></div><div id="sv58ApprovedPages" class="actions"></div></section>
+            <section id="sv58Riders" hidden><h3>Rider posts on the site</h3><p class="account-help">Photos, places, stops and bike nights you approved. Take one down here at any time.</p></section>
+            <section id="sv58Stories" hidden><h3>Stories</h3><div data-area></div><form id="strokedStoryForm"><h4>Write or edit a story</h4><input type="hidden" name="id"><input type="hidden" name="slug"><input type="hidden" name="photo_path"><label>What kind of story?<select name="kind"><option>Club profile</option><option>Rider of the month</option><option>Rally recap</option></select></label><label>Title<input name="title" maxlength="120" minlength="3" required></label><label>One or two sentences to introduce it<textarea name="intro" rows="2" maxlength="300" minlength="3" required></textarea></label><label>The story<textarea name="body" rows="12" maxlength="20000" minlength="20" required placeholder="Leave a blank line between paragraphs. Start a line with # to make it a heading."></textarea></label><label>Photo (optional)<input type="file" name="photo" accept="image/jpeg,image/png,image/webp"></label><label>Link to its next event on Stroked (optional)<input name="event" type="url" maxlength="300"></label><label class="check"><input type="checkbox" name="published"><span>Publish it now. Leave this off to keep a draft.</span></label><button type="submit">Save story</button></form></section>
+            <section id="sv58Newsletter" hidden><h3>Monthly newsletter</h3><form id="strokedAddressForm"><label>Mailing address shown in every issue<input name="address" maxlength="200" minlength="10" required placeholder="A post office box is fine"></label><button type="submit" class="secondary">Save address</button></form><label for="strokedIssueMonth">Issue</label><select id="strokedIssueMonth"></select><div data-area></div></section>
             <section id="sv58Requests" hidden><h3>Change and cancellation requests</h3><div id="sv55Requests"></div></section>
             <section id="sv58Reports" hidden><h3>Reported event information</h3><div id="sv57Reports"></div></section>
             <section id="sv58Promotions" hidden></section><section id="sv58Payments" hidden></section>
@@ -223,7 +226,7 @@
     const signed=Boolean(user), organizer=Boolean(account?.account_type==='organizer'||account?.is_admin);
     promotionTools?.setAccount(account,signed);engagement?.setAccount(account,signed);announcements?.setAccount(account,signed);
     pricingTools?.setAccount(account,signed);claims?.setAccount(account,user);
-    traffic?.setAccount(account);window.StrokedJoin?.account(account,db,n=>{ridersWaiting=n;countPending();})?.catch?.(()=>{});
+    traffic?.setAccount(account);riderAdmin?.setAccount(account,user);
     join.hidden = signed;showAccountBars(signed);
     const adminHelp=el('strokedAdminHelp');
     if(signed&&account?.is_admin===true){
@@ -275,7 +278,7 @@
       }
     }catch{if(epoch===authEpoch&&account?.is_admin)target.append(text('p','Reports could not load. Choose Refresh to try again.'));}
   }
-  const adminSections=[['Pending','Waiting for approval'],['Approved','Approved listings'],['Requests','Changes'],['Reports','Reports'],['Promotions','Promotions'],['Payments','Payments'],['Signups','Signups'],['Traffic','Site traffic'],['Members','Members'],['Announcements','Email announcements'],['Other','Rejected listings']];
+  const adminSections=[['Pending','Waiting for approval'],['Approved','Approved listings'],['Riders','Rider posts'],['Stories','Stories'],['Newsletter','Newsletter'],['Requests','Changes'],['Reports','Reports'],['Promotions','Promotions'],['Payments','Payments'],['Signups','Signups'],['Traffic','Site traffic'],['Members','Members'],['Announcements','Email announcements'],['Other','Rejected listings']];
   let selectedAdminSection='Pending',approvedRows=[],approvedPage=0;
   function selectAdminSection(key){
     selectedAdminSection=key;
@@ -284,6 +287,10 @@
   function adminCount(key,count){const b=el('sv58Tab'+key);b.textContent=b.dataset.label+' ('+count+')';}
   for(const [key,label] of adminSections){const b=text('button',label);b.type='button';b.id='sv58Tab'+key;b.dataset.label=label;b.setAttribute('aria-controls','sv58'+key);b.onclick=()=>selectAdminSection(key);el('sv58AdminNav').append(b);}
   selectAdminSection('Pending');
+  // Waiting for approval counts event listings and what riders sent.
+  let listingsWaiting=0,ridersWaiting=0;
+  function countPending(){adminCount('Pending',listingsWaiting+ridersWaiting);}
+  const riderAdmin=connected?window.StrokedRiderAdmin?.mount({db,core,open:()=>openAccount('rider'),select:selectAdminSection,onWaiting:n=>{ridersWaiting=n;countPending();},onShowing:n=>adminCount('Riders',n)}):null;
   if(el('sv56PromotionAdmin'))el('sv58Promotions').append(el('sv56PromotionAdmin'));
   if(el('strokedAdminBookings'))el('sv58Payments').append(el('strokedAdminBookings'));
   el('sv5SignedIn').insertBefore(el('sv5Admin'),el('sv55Organizer'));
@@ -473,9 +480,6 @@
   }
   function turnout(row){const c=core.totals(row.counts);return c?'RSVPs: '+c.going+' going, '+c.guests+' additional people, '+c.interested+' interested · '+c.attendees+' estimated attendees':'Attendance totals are unavailable.';}
   function renderMine(){const target=el('sv5Mine');target.replaceChildren();if(!myRows.length)target.append(text('p','No submissions yet.'));for(const row of myRows){const c=card(row),p=text('p',turnout(row));p.className='sv54-organizer-count';c.append(p);const b=text('button','Request change / cancellation');b.type='button';b.className='secondary';b.onclick=()=>openChange(row);c.append(b);target.append(c);}}
-  // Waiting for approval counts event listings and what riders sent.
-  let listingsWaiting=0,ridersWaiting=0;
-  function countPending(){adminCount('Pending',listingsWaiting+ridersWaiting);}
   function renderQueue(rows,requests){
     promotionTools?.setEvents(rows);
     const q=el('sv5Queue'),r=el('sv55Requests'),other=el('sv58OtherList'),pending=rows.filter(row=>row.status==='pending'),rejected=rows.filter(row=>row.status==='rejected');
@@ -610,7 +614,7 @@
     traffic?.start();
     if(el('detailsDialog').open){const current=state.events.find(e=>e.id===selectedId);if(current?.strokedLive)window.StrokedTraffic?.action('event_open',core.eventId(current));}
     if(confirmedDraft&&user){try{await finishSignupRsvp(confirmedDraft);}catch(e){message('Unable to finish your RSVP: '+failure(e),true);}return;}
-    await refreshPublic().catch(()=>{});if(!recovery)claims?.resumeLink();if(initialUrl.searchParams.get('alerts')==='1'){openAccount('rider');if(el('strokedFollowing'))el('strokedFollowing').open=true;}else if(initialUrl.searchParams.get('join')==='1'&&!user){openAccount('rider');choose('signup');}
+    await refreshPublic().catch(()=>{});if(!recovery)claims?.resumeLink();if(initialUrl.searchParams.get('alerts')==='1'){openAccount('rider');if(el('strokedFollowing'))el('strokedFollowing').open=true;}else if(initialUrl.searchParams.get('admin')==='1'){if(user)riderAdmin?.show();else openAccount('rider');}else if(initialUrl.searchParams.get('join')==='1'&&!user){openAccount('rider');choose('signup');}
   }
   start();
 })();

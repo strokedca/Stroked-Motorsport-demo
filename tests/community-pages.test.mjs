@@ -45,14 +45,17 @@ test('banner photos exist, carry a credit and licence, and stay out of the rider
   assert.deepEqual([...seen].sort(),siteFiles.filter(f => /^assets\/community\/.*\.jpg$/.test(f)).sort());
 });
 test('sign in and sign up are in the header of every rider page', async () => {
-  for (const path of [...sitemapPaths,'/approvals']) {
+  for (const path of sitemapPaths) {
     const header = (await (await get(path,live)).text()).split('</header>')[0];
     assert.match(header,/data-visitor href="\/\?join=1">Join free/,path); assert.match(header,/data-visitor href="\/\?alerts=1">Sign in/,path); assert.match(header,/data-account hidden/,path);
   }
 });
 test('previews and the approvals page stay out of search', async () => {
-  for (const [path,base] of [['/photos',host],['/approvals',live],['/approvals',host],['/provinces/maine',live]]) {
+  for (const [path,base] of [['/photos',host],['/provinces/maine',live]]) {
     const response = await get(path,base); assert.match(response.headers.get('X-Robots-Tag'),/noindex/); assert.equal(response.headers.get('Cache-Control'),'no-store'); assert.match(await response.text(),/content="noindex/);
+  }
+  for (const base of [live,host]) {
+    const moved = await get('/approvals',base); assert.equal(moved.status,302); assert.equal(moved.headers.get('Location'),'/?admin=1'); assert.match(moved.headers.get('X-Robots-Tag'),/noindex/); assert.equal(moved.headers.get('Cache-Control'),'no-store');
   }
   assert.ok(!sitemapPaths.includes('/approvals')); assert.match(await (await get('/photos')).text(),/class="preview-bar"/);
 });
@@ -75,11 +78,11 @@ test('published stories show and their text is always escaped', async () => {
   const page = await (await read('/stories/coast-club')).text(); assert.match(page,/<h2>A &lt;i&gt;heading/); assert.match(page,/&lt;script&gt;alert/); assert.doesNotMatch(page,/<script>/); assert.match(page,/Fundy meet/);
   assert.equal((await read('/stories/not-there')).status,404);
 });
-test('every form waits for a sign-in and the approvals page holds no member content', async () => {
+test('every form waits for a sign-in and photos can load from storage', async () => {
   for (const path of ['/photos','/wheres-this','/good-stops','/make-a-day','/stories','/host-a-bike-night','/newsletter']) {
     const html = await (await get(path)).text(); assert.match(html,/data-signed-out/,path); assert.match(html,/<div data-member hidden><form/,path);
   }
-  const html = await (await get('/approvals')).text(); assert.match(html,/<div data-admin hidden>/); assert.match((await get('/photos')).headers.get('Content-Security-Policy'),/img-src 'self' data: blob: https:\/\/\*\.supabase\.co/);
+  assert.match((await get('/photos')).headers.get('Content-Security-Policy'),/img-src 'self' data: blob: https:\/\/\*\.supabase\.co/);
 });
 test('a failed event service gives a retry page', async () => {
   assert.equal((await communityResponse(new Request(host+'/provinces'),{now,fetcher:async () => new Response('',{status:500})})).status,503);
@@ -89,7 +92,7 @@ test('both builds link to the rider pages, and US choices are gone', async () =>
     const dir = await mkdtemp(join(tmpdir(),'stroked-community-'));
     await buildSite({mode,outDir:dir});
     const html = await readFile(join(dir,'index.html'),'utf8'), routes = await readFile(join(dir,'_routes.json'),'utf8');
-    assert.ok(html.includes('href="/bike-nights"')); assert.ok(routes.includes('/bike-nights')); assert.ok(html.includes('stroked-join.js')); assert.doesNotMatch(html,/href="\/approvals"/);
+    assert.ok(html.includes('href="/bike-nights"')); assert.ok(routes.includes('/bike-nights')); assert.ok(html.includes('stroked-join.js')); assert.match(html,/stroked-rider-admin\.js[^]*stroked-live\.js/); assert.doesNotMatch(html,/href="\/approvals"/);
     assert.match(html,/<section id="browse">\n<nav class="rider-links"/,'rider buttons sit at the top');
     assert.doesNotMatch(html,/United States|U\.S\. state/);
     if (mode === 'production') assert.match(await readFile(join(dir,'sitemap.xml'),'utf8'),/https:\/\/stroked\.ca\/provinces\/ontario<\/loc>/);

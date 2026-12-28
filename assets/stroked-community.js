@@ -1,4 +1,4 @@
-// Rider pages: sending, approving and answering. Every rule is enforced again in the database;
+// Rider pages: sending and answering. Approving is in stroked-rider-admin.js. Every rule is enforced again in the database;
 // this file only decides what to draw.
 (() => {
   'use strict';
@@ -143,19 +143,10 @@
   for (const box of $$('[data-signed-out]')) box.append(signIn());
   function drawMember() { $$('[data-member]').forEach(n => { n.hidden = !user; }); $$('[data-signed-out],[data-visitor]').forEach(n => { n.hidden = !!user; }); $$('[data-account]').forEach(n => { n.hidden = !user; }); }
 
-  // Redrawing to a canvas shrinks the picture and drops hidden data such as the GPS location.
-  async function shrink(file) {
-    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 25 * 1024 * 1024) throw Error('Choose a JPG, PNG or WebP photo under 25 MB');
-    let bitmap; try { bitmap = await createImageBitmap(file); } catch { throw Error('That photo could not be opened. Try another one'); }
-    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height)), canvas = make('canvas');
-    canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-    const ink = canvas.getContext('2d'); ink.fillStyle = '#fff'; ink.fillRect(0, 0, canvas.width, canvas.height); ink.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
-    const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .82)); if (!blob || blob.size > 3 * 1024 * 1024) throw Error('That photo is too large. Try a smaller copy'); return blob;
-  }
   const picked = new WeakMap();
   for (const input of $$('input[type=file]')) input.addEventListener('change', async () => {
     const form = input.form, preview = $('[data-photo-preview]', form), file = input.files[0]; picked.delete(form); preview.hidden = true; if (!file) return;
-    try { const blob = await shrink(file); if (input.files[0] !== file) return; if (preview.src.startsWith('blob:')) URL.revokeObjectURL(preview.src); picked.set(form, {blob}); preview.src = URL.createObjectURL(blob); preview.hidden = false; say(form, ''); }
+    try { const blob = await core.shrinkPhoto(file); if (input.files[0] !== file) return; if (preview.src.startsWith('blob:')) URL.revokeObjectURL(preview.src); picked.set(form, {blob}); preview.src = URL.createObjectURL(blob); preview.hidden = false; say(form, ''); }
     catch (error) { input.value = ''; say(form, failure(error), true); }
   });
   async function upload(form) {
@@ -214,84 +205,9 @@
   if (newsletter) onSend(newsletter, async v => { await rpc('save_newsletter_choice', {p_monthly: v.monthly === 'yes', p_province: v.province}); return v.monthly === 'yes' ? 'Saved. You’ll get what’s on in ' + provinceName(v.province) + ' once a month.' : 'Saved. You won’t get the monthly email.'; });
   async function drawChoice() { if (!newsletter || !user) return; const c = await rpc('my_newsletter_choice'); if (c) { newsletter.elements.monthly.value = c.monthly ? 'yes' : 'no'; newsletter.elements.province.value = c.province; } }
 
-  // Administrator page. Without the two-step sign-in the database refuses every call below.
-  const admin = $('[data-admin]'), gate = $('[data-admin-gate]');
-  async function openAdmin() {
-    if (!admin) return; admin.hidden = true; gate.replaceChildren(); gate.hidden = false;
-    if (!user) { gate.append(make('p', 'Sign in with your administrator account to see this page.'), signIn()); return; }
-    const level = await db.auth.mfa.getAuthenticatorAssuranceLevel(); if (level.error) throw level.error;
-    if (level.data.nextLevel === 'aal2' && level.data.currentLevel !== 'aal2') {
-      const form = make('form', '', 'form'), label = make('label', 'Six-digit code from your authenticator app'), code = make('input'), go = make('button', 'Unlock', 'button'), note = make('p', '', 'result');
-      Object.assign(code, {name: 'code', inputMode: 'numeric', autocomplete: 'one-time-code', pattern: '[0-9]{6}', maxLength: 6, required: true}); go.type = 'submit'; note.dataset.formResult = ''; note.hidden = true; note.setAttribute('role', 'status'); label.append(code); form.append(label, go, note);
-      onSend(form, async v => {
-        const factors = await db.auth.mfa.listFactors(); if (factors.error) throw factors.error; const factor = factors.data.totp.find(f => f.status === 'verified'); if (!factor) throw Error('No authenticator is set up on this account');
-        const checked = await db.auth.mfa.challengeAndVerify({factorId: factor.id, code: v.code}); if (checked.error) throw Error('That code didn’t work. Try the next one'); await openAdmin(); return '';
-      });
-      gate.append(form); return;
-    }
-    try { await drawQueue(); } catch (error) { gate.append(make('p', /administrator only/i.test(error.message) ? 'This page is only for the Stroked administrator.' : failure(error))); return; }
-    gate.hidden = true; admin.hidden = false; await Promise.all([drawShowing(), drawStories(), drawIssue()]);
-  }
-  async function drawQueue() {
-    const {items, bike_nights: nights} = await rpc('admin_rider_queue'), panel = $('[data-queue-panel]'), queue = $('[data-queue]');
-    const again = async text => { say(panel, text); await Promise.all([drawQueue(), drawShowing()]); };
-    queue.replaceChildren(...items.map(i => {
-      const f = figure(i), c = $('figcaption', f), row = make('div', '', 'actions'), idea = i.kind === 'story-idea'; c.prepend(make('span', labels[i.kind], 'sample')); if (i.details) c.append(make('p', i.details));
-      for (const [label, status] of [[idea ? 'Keep' : 'Approve', 'approved'], ['Decline', 'declined']]) { const b = button(label, act(panel, async () => { await rpc('admin_review_rider_item', {p_id: i.id, p_status: status}); await again(status === 'declined' ? 'Declined. It stays off the site.' : idea ? 'Kept.' : 'Approved. It’s on the site now.'); }), status === 'declined'); b.setAttribute('aria-label', label + ': ' + i.title); row.append(b); }
-      c.append(row); return f;
-    }), ...nights.map(n => {
-      const f = make('figure'), c = make('figcaption'); if (n.photo_path) f.append(photo(n.photo_path, n.title)); f.append(c);
-      c.append(make('span', n.status === 'offered' ? 'Bike night · waiting for their answer' : 'Bike night', 'sample'), make('b', n.title), document.createTextNode(n.contact), nightFacts(n, 'They')); if (n.details) c.append(make('p', n.details));
-      const label = make('label', 'Book it for'), date = make('input'), note = make('p', '', 'clear'), row = make('div', '', 'actions'), book = make('button', '', 'button'); date.type = 'date'; date.value = n.status === 'offered' ? n.booked_date : n.suggested || ''; label.append(date); book.type = 'button'; note.setAttribute('role', 'status'); let both = false;
-      const draw = () => {
-        both = false; const agreed = [n.first_choice, n.backup].includes(date.value); note.className = 'clear'; book.textContent = agreed ? 'Book this date' : 'Offer this date'; book.disabled = !date.value;
-        note.textContent = n.status === 'offered' && date.value === n.booked_date ? 'You offered ' + nice(n.booked_date) + '. Pick another date to change the offer.' : !date.value ? 'No open week found in the next six months. Pick a date.' : n.clash && date.value !== n.first_choice ? n.clash.title + ' already has ' + nice(n.clash.date) + ' in ' + n.town + '. ' + (agreed ? 'This is their backup date.' : 'The business has to say yes to this new date before it shows.') : nice(date.value) + ' in ' + n.town + '.';
-        if (n.status === 'offered' && date.value === n.booked_date) book.disabled = true;
-      };
-      date.addEventListener('input', draw);
-      book.addEventListener('click', act(panel, async () => {
-        const result = await rpc('admin_book_bike_night', {p_id: n.id, p_date: date.value, p_allow_clash: both});
-        if (result.clash) { note.className = 'clash'; note.textContent = result.clash.title + ' already has ' + nice(result.clash.date) + ' in ' + n.town + '. Pick another date, or press again to book both.'; both = true; book.textContent = 'Book both anyway'; return; }
-        await again(result.booked ? 'Booked. ' + n.title + ' gets an email with all the details.' : 'Offered. ' + n.title + ' gets an email and can say yes or ask for another date.');
-      }));
-      row.append(book, twice('Decline', 'Yes, decline', panel, async () => { await rpc('admin_decline_bike_night', {p_id: n.id}); await again('Declined. The business gets a short email.'); })); c.append(note, label, row); draw(); return f;
-    }));
-    $('[data-queue-empty]').hidden = items.length + nights.length > 0; await showPhotos(queue);
-  }
-  async function drawShowing() {
-    const [items, nights] = await Promise.all([list('public_rider_items'), list('public_bike_nights')]), panel = $('[data-showing-panel]'), box = $('[data-showing]'); $('[data-showing-empty]').hidden = items.length + nights.length > 0;
-    const line = (kind, title, place, label, work) => { const li = make('li', '', 'tile'), row = make('div', '', 'actions'); row.append(twice(label, 'Yes, ' + label.toLowerCase(), panel, async () => { await work(); say(panel, 'Done. It’s off the site.'); await drawShowing(); })); li.append(make('span', kind, 'sample'), make('h3', title), make('p', place), row); return li; };
-    box.replaceChildren(...nights.map(n => line('Bike night', n.title, [n.town, provinceName(n.province), nice(n.next), n.going + ' going'].join(' · '), 'Cancel it', () => rpc('cancel_bike_night', {p_id: n.id}))), ...items.map(i => line(labels[i.kind], i.title, [i.town, provinceName(i.province)].filter(Boolean).join(', '), 'Take it down', () => rpc('admin_review_rider_item', {p_id: i.id, p_status: 'removed'}))));
-  }
-  const storyForm = $('[data-story-form]');
-  async function drawStories() {
-    const rows = await list('admin_stories'); $('[data-story-list]').replaceChildren(...rows.map(s => {
-      const li = make('li', '', 'tile'), row = make('div', '', 'actions'); row.append(button('Edit', () => {
-        clear(storyForm); const e = storyForm.elements; for (const k of ['id', 'slug', 'kind', 'title', 'intro', 'body']) e[k].value = s[k]; e.photo_path.value = s.photo_path || ''; e.event.value = s.event_id ? location.origin + '/events/' + s.event_id + '/' : ''; e.published.checked = s.published; say(storyForm, 'Editing “' + s.title + '”.'); storyForm.scrollIntoView();
-      }, true)); if (s.published) { const a = make('a', 'See it', 'button alt'); a.href = '/stories/' + s.slug; row.append(a); }
-      li.append(make('span', s.published ? 'Published' : 'Draft', 'sample'), make('h3', s.title), make('p', s.kind), row); return li;
-    }));
-  }
-  if (storyForm) onSend(storyForm, async v => {
-    const slug = v.slug || v.title.normalize('NFD').toLowerCase().replace(/[^a-z0-9\s-]/g, '').trim().replace(/[\s-]+/g, '-').slice(0, 70).replace(/-$/, ''), event = v.event.match(/[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}/i)?.[0] || '', published = storyForm.elements.published.checked;
-    if (v.event && !event) throw Error('Paste the full link to the event page');
-    await rpc('admin_save_story', {p_story: {id: v.id, slug, kind: v.kind, title: v.title, intro: v.intro, body: v.body, photo_path: await upload(storyForm) || v.photo_path, event_id: event, published}});
-    clear(storyForm); for (const k of ['id', 'slug', 'photo_path']) storyForm.elements[k].value = ''; await drawStories(); return published ? 'Published. It’s on the Stories page.' : 'Saved as a draft. Only you can see it.';
-  });
-  const issue = $('[data-issue-form]');
-  async function drawIssue() {
-    const month = issue.elements.month.value, data = await rpc('admin_newsletter_preview', {p_month: month}), panel = $('[data-issue]'), total = data.issues.reduce((n, i) => n + Number(i.recipients), 0); $('[data-address-form]').elements.address.value = data.mailing_address;
-    panel.replaceChildren(make('p', data.sent ? 'This issue has been sent.' : !total ? 'Nobody has said yes to the newsletter yet.' : total + (total === 1 ? ' member gets' : ' members get') + ' this issue.'), ...data.issues.map(i => { const d = make('details'), mail = make('div', '', 'mail'); mail.append(make('p', 'Subject: ' + i.subject, 'muted'), make('p', i.body, 'plain')); d.append(make('summary', provinceName(i.province) + ', ' + i.recipients + (Number(i.recipients) === 1 ? ' member' : ' members')), mail); return d; }));
-    if (total && !data.sent) { const row = make('div', '', 'actions'); if (!data.mailing_address) row.append(make('p', 'Save your mailing address above before you can send.')); else row.append(twice('Send this issue', 'Yes, email ' + total + (total === 1 ? ' member' : ' members') + ' now', $('[data-issue-panel]'), async () => { const n = await rpc('admin_send_newsletter', {p_month: month}); await drawIssue(); say($('[data-issue-panel]'), 'On its way to ' + n + (n === 1 ? ' member.' : ' members.')); })); panel.append(row); }
-  }
-  if (issue) {
-    issue.elements.month.addEventListener('change', () => drawIssue().catch(e => say($('[data-issue-panel]'), failure(e), true)));
-    onSend($('[data-address-form]'), async v => { await rpc('admin_save_mailing_address', {p_address: v.address}); await drawIssue(); return 'Saved. It shows at the bottom of every issue.'; });
-  }
-
   (async () => {
     try { const {data} = await db.auth.getSession(); if (data?.session) { const found = await db.auth.getUser(); user = found.data?.user || null; } } catch { /* Shown as signed out. */ }
     drawMember();
-    const results = await Promise.allSettled([drawPublic(), drawMine(), drawChoice(), openAdmin()]); if (results.some(r => r.status === 'rejected')) offline();
+    const results = await Promise.allSettled([drawPublic(), drawMine(), drawChoice()]); if (results.some(r => r.status === 'rejected')) offline();
   })();
 })();
