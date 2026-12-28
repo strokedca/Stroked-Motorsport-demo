@@ -175,6 +175,17 @@
   // Sign-up prompt sits at the top of Explore events so first-time visitors see it before the video and filters.
   const joinAnchor = document.querySelector('#browse > .stroked-intro') || el('eventListHeading');
   joinAnchor.before(join);
+  // Sign in, sign up or My account always show at the top: in the header on computers, beside "For riders" on phones.
+  const accountBars = ['header', '#browse > .rider-links'].map(place => {
+    const bar = text('div', ''), add = (label, open, style='') => { const b = text('button', label); b.type = 'button'; b.className = style; b.onclick = open; bar.append(b); return b; };
+    bar.className = 'account-top';
+    const visitor = [add('Join free', () => { openAccount('rider'); choose('signup'); }), add('Sign in', () => { openAccount('rider'); choose('login'); }, 'secondary')];
+    const member = add('My account', () => openAccount('rider'));
+    document.querySelector(place)?.append(bar);
+    return signed => { visitor.forEach(b => { b.hidden = signed; }); member.hidden = !signed; };
+  });
+  const showAccountBars = signed => accountBars.forEach(show => show(signed));
+  showAccountBars(false);
   el('sv60ChooseSignup').onclick=()=>choose('signup');el('sv60ChooseLogin').onclick=()=>choose('login');
   el('sv53ResetPassword').onclick=()=>choose('reset');
   el('sv53AuthBack').onclick=()=>{authCaptcha.clear();form.hidden=true;positionAccountMessage();el('sv53Welcome').hidden=false;form.elements.namedItem('password').value='';form.elements.namedItem('confirm_password').value='';};
@@ -212,8 +223,8 @@
     const signed=Boolean(user), organizer=Boolean(account?.account_type==='organizer'||account?.is_admin);
     promotionTools?.setAccount(account,signed);engagement?.setAccount(account,signed);announcements?.setAccount(account,signed);
     pricingTools?.setAccount(account,signed);claims?.setAccount(account,user);
-    traffic?.setAccount(account);window.StrokedJoin?.account(account);
-    join.hidden = signed;
+    traffic?.setAccount(account);window.StrokedJoin?.account(account,db,n=>{ridersWaiting=n;countPending();})?.catch?.(()=>{});
+    join.hidden = signed;showAccountBars(signed);
     const adminHelp=el('strokedAdminHelp');
     if(signed&&account?.is_admin===true){
       if(!adminHelp){
@@ -462,10 +473,13 @@
   }
   function turnout(row){const c=core.totals(row.counts);return c?'RSVPs: '+c.going+' going, '+c.guests+' additional people, '+c.interested+' interested · '+c.attendees+' estimated attendees':'Attendance totals are unavailable.';}
   function renderMine(){const target=el('sv5Mine');target.replaceChildren();if(!myRows.length)target.append(text('p','No submissions yet.'));for(const row of myRows){const c=card(row),p=text('p',turnout(row));p.className='sv54-organizer-count';c.append(p);const b=text('button','Request change / cancellation');b.type='button';b.className='secondary';b.onclick=()=>openChange(row);c.append(b);target.append(c);}}
+  // Waiting for approval counts event listings and what riders sent.
+  let listingsWaiting=0,ridersWaiting=0;
+  function countPending(){adminCount('Pending',listingsWaiting+ridersWaiting);}
   function renderQueue(rows,requests){
     promotionTools?.setEvents(rows);
     const q=el('sv5Queue'),r=el('sv55Requests'),other=el('sv58OtherList'),pending=rows.filter(row=>row.status==='pending'),rejected=rows.filter(row=>row.status==='rejected');
-    approvedRows=rows.filter(row=>row.status==='approved');adminCount('Pending',pending.length);adminCount('Approved',approvedRows.length);adminCount('Requests',requests.length);adminCount('Other',rejected.length);
+    approvedRows=rows.filter(row=>row.status==='approved');listingsWaiting=pending.length;countPending();adminCount('Approved',approvedRows.length);adminCount('Requests',requests.length);adminCount('Other',rejected.length);
     q.replaceChildren();r.replaceChildren();other.replaceChildren();if(!pending.length)q.append(text('p','No listings waiting for approval.'));if(!requests.length)r.append(text('p','No requests awaiting review.'));if(!rejected.length)other.append(text('p','No rejected listings.'));
     for(const row of pending){const c=card(row,true);addReview(c,row,false);q.append(c);}
     for(const row of rejected)other.append(card(row));renderApproved();
