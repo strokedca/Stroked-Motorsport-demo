@@ -79,6 +79,16 @@
     const notice=positionAccountMessage();notice.textContent=text;notice.classList.toggle('account-error',error);
     if(error&&panel.open&&!form.hidden)notice.scrollIntoView?.({block:'nearest'});
   };
+  // Supabase sends no confirmation email to an account that is already confirmed, and the reply never says so.
+  // Everyone sees this same first line, so it does not reveal whether an email address has an account.
+  function confirmationMessage(copy) {
+    message('');
+    const link=(label,next,hint)=>{const b=text('button',label);b.type='button';b.className='message-link';b.onclick=()=>{choose(next);message(hint);};return b;};
+    const lead=document.createElement('strong');
+    lead.append('Already joined? ',link('Sign in','login','Enter the password you joined with.'),' or ',link('reset your password','reset','Check your email address, then choose Send password reset email.'),'.');
+    const notice=el('sv5Message');notice.append(lead,text('span',copy));
+    if(panel.open)notice.scrollIntoView?.({block:'nearest'});
+  }
   const failure = e => e?.code==='PGRST202'?(config.testing?'The testing account and event services still need to be enabled.':'Account services are temporarily unavailable. Please try again later.'):String(e?.message || e || 'Please try again.').slice(0,400);
   const loginFailure = e => e?.code==='invalid_credentials'||/invalid login credentials/i.test(String(e?.message||''))
     ? 'Email or password not accepted. Check your email and current password, including any autofilled details, or choose Forgot password.'
@@ -400,15 +410,15 @@
       if(mode==='signup')window.StrokedTraffic?.signup?.();
       el('sv63Remember').checked=authStorage.remember;rememberHelp();
       form.elements.namedItem('password').value='';form.elements.namedItem('confirm_password').value='';
-      if(!result.data.session&&resumeDraft){message('Check your email. Open the confirmation link to finish your RSVP for this event. Already registered? Choose Sign in.');return;}
-      if(!result.data.session){message('Check your email and use the newest confirmation link. Not there? Look in your junk folder. Then return here to sign in. If you already have an account, choose Sign in.');return;}
+      if(!result.data.session&&resumeDraft){confirmationMessage('New here? Check your email and open the confirmation link to finish your RSVP for this event. Not there? Look in your junk folder.');return;}
+      if(!result.data.session){confirmationMessage('New here? Check your email and open the newest confirmation link, then return here to sign in. Not there? Look in your junk folder.');return;}
       recovery=false;await refreshAccount();message(authStorage.canRemember?'Signed in.':'Signed in for this page. This browser could not save your sign-in.');
       if(resumeDraft) await finishSignupRsvp(resumeDraft);
     }catch(e){message(mode==='login'?loginFailure(e):failure(e),true);}finally{busy(form,false);}
   });
   el('sv55Resend').onclick=async()=>{
     const email=form.elements.namedItem('email').value.trim();if(!email||!form.elements.namedItem('email').checkValidity()){message('Enter a valid email address first.',true);return;}
-    busy(form,true);try{const {error}=await authCaptcha.run(options=>db.auth.resend({type:'signup',email,options:{emailRedirectTo:authReturnUrl(),...options}}));if(error)throw error;message('If confirmation is needed, a new link has been sent. Use the newest email.');}catch(e){message(failure(e),true);}finally{busy(form,false);}
+    busy(form,true);try{const {error}=await authCaptcha.run(options=>db.auth.resend({type:'signup',email,options:{emailRedirectTo:authReturnUrl(),...options}}));if(error)throw error;confirmationMessage('Still need to confirm? A new link has been sent if your account needs one. Use the newest email, and look in your junk folder.');}catch(e){message(failure(e),true);}finally{busy(form,false);}
   };
   el('sv55Recovery').addEventListener('submit',async e=>{
     e.preventDefault();const f=e.currentTarget;if(f.querySelector('button').disabled)return;const values=new FormData(f),password=String(values.get('password')||'');
