@@ -55,7 +55,7 @@
     "guides/plan-a-poker-run.html": "238b82b0eec412213e81d4181baec64846623fdd8f58c59180753cc94cb8598a",
     "assets/stroked-pwa.js": "7ecf5f8fab45b70e0dd65e433e6ff36a551309ec4f14c30ea78b52223559b2a6",
     "manifest.webmanifest": "dfb2e97fb94ba4166c46fb228ace4220cc2532d0392581b40172d309e4a2f342",
-    "sw.js": "9df468da5c8151231f78dc39a14ef2d57360d9756b23b971d1d7fa18e684741a",
+    "sw.js": "e467fa7b75c314ebc1786387b180f974e5464082567c4f7da09f558977335ce3",
     "offline.html": "f7c338eb65c56db36da428deee27cf59bb8206a80edd2402f10c5203b65862ac",
     "icons/icon-192.png": "1b37e555553f72b042a23cfa69131314ec99b3c233ec9e1c8cae2d3488853671",
     "icons/icon-512.png": "643f2aeb29fcd6c7edf936df10c6b5b16cf82a21e1b8649abed1bef2cc858878",
@@ -65,6 +65,8 @@
     "assets/stroked-community.css": "f2669f214765f0efaa48bcb9e40cbe26657c6efe922429173fe642bd78b57039",
     "assets/stroked-community.js": "a70376271deed1ad1540052d43ee8fa2f7e2312a845029f21a1fce9d9677bce7",
     "assets/stroked-join.js": "235d7970d25e1e8a7f42f0ddeb78070ecd5d8deda6fe80f98487e4085c93ad62",
+    "assets/stroked-breakdown.css": "f616b15bfc5d9f0b5a0cd4eb2d2259de49370e3c92ac60be4142454e0f28b5a4",
+    "assets/stroked-breakdown.js": "c404cbde5a61b1a540a2ccae944720c84eec41baee309036e825529144242a9a",
     "assets/community/find-us-on-stroked.svg": "c2b7f885bf948679644f830b068d13649e8798b040985fafa31a6b21801fe817",
     "assets/community/highway-118.jpg": "d419a755e296b1486e1d3d6e3c328fd9a6336942883721cac79499160378ce8f",
     "assets/community/southwood-road.jpg": "eb8d661477212b8515c7ecdb512f57a05048ebafe81ef60d18b2cd8552a2d0db",
@@ -73,7 +75,7 @@
     "assets/community/gravenhurst.jpg": "50f05f7887c04d2067df445d4f9b00bf462108cc835c518a7472f9b9cd64e67d",
     "robots.txt": "01938262823c7b0ced06b5ecdfd52874273cc6d9fcb6918a336a92e10fd272ec",
     "sitemap.xml": "d2d0cbbbe3556da4002f3c6dcfaa0e533edb28e73ddc75cacc268b2c70292779",
-    "_routes.json": "f22db065d74abbb1ec37c9e98dee66e69491be8e2bc2b2bc1f76464bb6364657",
+    "_routes.json": "a195e0de39d5b65218304128c8a22ad667676e87f2da420cda06ea2e1ae112b1",
     "_headers": "2bfe823379fc3d70c0fed60a5458e823dc6c593082ff7bd9fe8015f49b533515"
   }
 }
