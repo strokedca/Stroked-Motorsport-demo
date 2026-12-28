@@ -84,6 +84,7 @@ test('both builds link to the rider pages, and US choices are gone', async () =>
     await buildSite({mode,outDir:dir});
     const html = await readFile(join(dir,'index.html'),'utf8'), routes = await readFile(join(dir,'_routes.json'),'utf8');
     assert.ok(html.includes('href="/bike-nights"')); assert.ok(routes.includes('/bike-nights')); assert.ok(html.includes('stroked-join.js')); assert.doesNotMatch(html,/href="\/approvals"/);
+    assert.match(html,/<section id="browse">\n<nav class="rider-links"/,'rider buttons sit at the top');
     assert.doesNotMatch(html,/United States|U\.S\. state/);
     if (mode === 'production') assert.match(await readFile(join(dir,'sitemap.xml'),'utf8'),/https:\/\/stroked\.ca\/provinces\/ontario<\/loc>/);
   }

@@ -19,13 +19,14 @@ function replaceOnce(source,pattern,after){
   return source.replace(pattern,after);
 }
 
-const communityLinks=[['/provinces','Your province','Events, clubs, shops and photos close to home.'],['/photos','Rider photos','Send yours in.'],['/stories','Stories','Clubs, riders and rallies.'],['/bike-nights','Bike nights','Weekly meets near your town.'],['/host-a-bike-night','Host a bike night','For businesses. Invite riders over.'],['/wheres-this','Where’s this?','The photo game.'],['/make-a-day','Make a day of it','An event, a ride and a stop.'],['/good-stops','Good stops','Places riders recommend.'],['/newsletter','Newsletter','What’s on near you, monthly.']];
+const communityLinks=[['/provinces','Your province'],['/photos','Rider photos'],['/stories','Stories'],['/bike-nights','Bike nights'],['/host-a-bike-night','Host a bike night'],['/wheres-this','Where’s this?'],['/make-a-day','Make a day of it'],['/good-stops','Good stops'],['/newsletter','Newsletter']];
 function addCommunityLinks(html){
   const menu='<details class="site-pages-menu"><summary>Riders</summary><div>'+communityLinks.map(([href,label])=>'<a href="'+href+'">'+label+'</a>').join('')+'</div></details>\n';
-  const strip='<section class="rider-links" aria-labelledby="riderLinksHeading"><style>.rider-links{margin:28px 0}.rider-links>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.rider-links a{display:block;min-height:92px;padding:14px 16px;border:1px solid #405064;border-left:5px solid #d2473d;border-radius:10px;background:#1d2632;color:#fff;text-decoration:none;font-weight:700}.rider-links small{display:block;margin-top:5px;color:#bdc8d6;font-weight:400;font-size:14px}@media(max-width:720px){.rider-links>div{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><h2 id="riderLinksHeading">For riders</h2><div>'+communityLinks.map(([href,label,text])=>'<a href="'+href+'">'+label+'<small>'+text+'</small></a>').join('')+'</div></section>\n';
+  // The label is not an h2: the app places its tagline before the first h2 in this section.
+  const strip='<nav class="rider-links" aria-labelledby="riderLinksHeading"><style>.rider-links{margin:14px 0 18px}.rider-links p{margin:0 0 8px;font-size:18px;font-weight:700}.rider-links>div{display:flex;flex-wrap:wrap;gap:7px}.rider-links a{display:flex;flex:1 1 auto;align-items:center;justify-content:center;min-height:48px;padding:6px 9px;border:1px solid #405064;border-bottom:3px solid #d2473d;border-radius:9px;background:#1d2632;color:#fff;text-align:center;text-decoration:none;font-weight:700;font-size:14px;line-height:1.2}.rider-links a:hover,.rider-links a:focus-visible{background:#2a3546}@media(max-width:720px){.rider-links>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.rider-links a{padding:5px 6px;font-size:14px}}</style><p id="riderLinksHeading">For riders</p><div>'+communityLinks.map(([href,label])=>'<a href="'+href+'">'+label+'</a>').join('')+'</div></nav>\n';
   html=replaceOnce(html,/<details class="site-pages-menu"><summary>About &amp; Help<\/summary>/,menu+'<details class="site-pages-menu"><summary>About &amp; Help</summary>');
   html=replaceOnce(html,/<script src="\/?assets\/stroked-live\.js/,'<script src="/assets/stroked-join.js"></script>\n$&');
-  return replaceOnce(html,/<div class="calendar-utilities">/,strip+'<div class="calendar-utilities">');
+  return replaceOnce(html,/<section id="browse">\n/,'<section id="browse">\n'+strip);
 }
 
 export async function buildSite({mode='testing',outDir=join(root,'dist')}={}){
