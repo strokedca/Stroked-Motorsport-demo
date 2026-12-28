@@ -33,5 +33,13 @@
       if (back && Date.now() - back.at < 30 * 60 * 1000 && /^\/[a-z]/.test(back.to)) location.assign(back.to);
     } catch { /* Nothing to go back to. */ }
   }
-  window.StrokedJoin = Object.freeze({show, values, finish});
+  // The way in to the approvals page. The page itself checks the administrator again.
+  function account(own) {
+    let link = document.getElementById('strokedRiderApprovals'); const row = document.querySelector('#sv5SignedIn .actions'); if (!link && !row) return;
+    if (!link) { link = document.createElement('a'); link.id = 'strokedRiderApprovals'; link.href = '/approvals'; link.textContent = 'Rider approvals, stories and newsletter'; row.after(link); }
+    link.hidden = !own?.is_admin;
+  }
+  // Emails about bike nights link here.
+  if (new URL(location.href).searchParams.get('bikenights') === '1') location.replace('/host-a-bike-night');
+  window.StrokedJoin = Object.freeze({show, values, finish, account});
 })();

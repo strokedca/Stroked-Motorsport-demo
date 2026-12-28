@@ -212,7 +212,7 @@
     const signed=Boolean(user), organizer=Boolean(account?.account_type==='organizer'||account?.is_admin);
     promotionTools?.setAccount(account,signed);engagement?.setAccount(account,signed);announcements?.setAccount(account,signed);
     pricingTools?.setAccount(account,signed);claims?.setAccount(account,user);
-    traffic?.setAccount(account);
+    traffic?.setAccount(account);window.StrokedJoin?.account(account);
     join.hidden = signed;
     const adminHelp=el('strokedAdminHelp');
     if(signed&&account?.is_admin===true){

@@ -64,16 +64,16 @@
   function tile(title, lines, path) { const t = make('div', '', 'tile'); if (path) t.append(photo(path, title)); t.append(make('h3', title)); for (const line of lines) if (line) t.append(make('p', line)); return t; }
   const nightTitle = n => (n.weekly ? weekday(n.next) + 's in ' : 'One night in ') + n.town;
   const nightTile = n => tile(nightTitle(n), [n.title, [clock(n.time), 'Next: ' + nice(n.next)].join(' · ')]);
-  // Samples step aside as soon as there is something real to show.
-  function fill(box, nodes, empty) { if (!nodes.length) return; $$('[data-sample]', box).forEach(n => n.remove()); box.prepend(...nodes); box.hidden = false; if (empty) empty.hidden = true; }
+  function fill(box, nodes, empty) { if (!nodes.length) return; box.prepend(...nodes); box.hidden = false; if (empty) empty.hidden = true; }
 
   async function drawPublic() {
     const grids = $$('[data-photo-grid]'), boxes = $$('[data-approved]'), nights = $('[data-bn-list]');
     if (grids.length || boxes.length) {
       const items = await list('public_rider_items'), here = (box, key, kind) => items.filter(i => i.kind === kind && (!key || i.province === key));
       for (const grid of grids) fill(grid, here(grid, grid.dataset.photoGrid, grid.dataset.kind || 'photo').map(figure), $('[data-photo-empty]'));
-      for (const box of boxes.filter(b => b.dataset.approved !== 'bike-night')) fill(box, here(box, box.dataset.only, box.dataset.approved).map(i => tile(i.title, [[i.town, provinceName(i.province)].filter(Boolean).join(', '), i.details])));
+      for (const box of boxes.filter(b => b.dataset.approved !== 'bike-night')) fill(box, here(box, box.dataset.only, box.dataset.approved).map(i => tile(i.title, [[i.town, provinceName(i.province)].filter(Boolean).join(', '), i.details])), $('[data-approved-empty="' + box.dataset.approved + '"]'));
     }
+    if ($('[data-round]')) drawRound((await list('public_rider_items')).filter(i => i.kind === 'wheres-this'));
     const nightBoxes = boxes.filter(b => b.dataset.approved === 'bike-night');
     if (nights || nightBoxes.length) {
       const all = await list('public_bike_nights');
@@ -81,6 +81,13 @@
       if (nights) { fill(nights, all.map(nightItem)); filterNights(); }
     }
     await showPhotos();
+  }
+
+  // The newest approved place is the one to find. Photos sent in since then are the finds.
+  function drawRound(items) {
+    const place = items.find(i => i.details === 'New place'), found = items.filter(i => i.details !== 'New place');
+    if (place) { fill($('[data-round]'), [figure({...place, title: 'Clue: ' + place.title})], $('[data-round-empty]')); $('[data-round-found]').hidden = false; }
+    if (found.length) { fill($('[data-found]'), found.map(figure)); $('[data-found-panel]').hidden = false; }
   }
 
   function nightItem(n) {
