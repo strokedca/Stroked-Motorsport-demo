@@ -1,0 +1,78 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile,mkdtemp} from 'node:fs/promises';
+import {tmpdir} from 'node:os';
+import {join} from 'node:path';
+import {communityResponse,communityRoutes,provinces,sitemapPaths} from '../lib/community-pages.mjs';
+import {buildSite} from '../scripts/build-site.mjs';
+
+const now = new Date('2026-12-28T15:00:00Z'), host = 'https://branch.stroked-motorsport-demo.pages.dev';
+const id = n => 'a1000000-0000-4000-8000-00000000000'+n;
+const rows = [
+  {id:id(1),payload:{name:'<img src=x onerror=alert(1)>',club:'Fictional <b>Club</b>',city:'Halifax',province:'Nova Scotia',date:'2027-01-09',categories:['Motorcycles']}},
+  {id:id(2),payload:{name:'Old ride',club:'Past Club',city:'Truro',province:'Nova Scotia',date:'2026-12-01',categories:['Motorcycles']}},
+  {id:id(3),payload:{name:'Border ride',club:'Other Club',city:'Bangor',province:'United States',date:'2027-01-10',categories:['Motorcycles']}},
+  {id:id(4),payload:{name:'Fundy meet',club:'Coast Club',city:'Moncton',province:'New Brunswick',date:'2027-06-10',categories:['Motorcycles']}}
+];
+const fetcher = async url => Response.json(String(url).endsWith('public_events') ? rows : []);
+const get = (path, base = host) => communityResponse(new Request(base+path),{fetcher,now});
+
+const live = 'https://stroked.ca';
+test('every rider page has a hosting route', async () => {
+  for (const route of communityRoutes) {
+    const file = ['/provinces','/stories'].includes(route) ? route+'/[[path]]' : route;
+    assert.equal(typeof (await import(new URL('../functions'+file+'.js',import.meta.url))).onRequestGet,'function',route);
+  }
+});
+test('public pages load, can be found in search, and hold no samples, preview notes or guide book', async () => {
+  for (const path of sitemapPaths) {
+    const response = await get(path,live), html = await response.text();
+    assert.equal(response.status,200,path); assert.equal(response.headers.get('X-Robots-Tag'),null,path); assert.ok(html.includes('<link rel="canonical" href="'+live+path+'">'),path);
+    assert.doesNotMatch(html,/guide ?book|United States|\bsample\b|preview only|preview-bar|noindex|\/approvals|your mailing address/i,path);
+  }
+  assert.equal((await get('/provinces/maine',live)).status,404); assert.equal((await get('/photos/extra',live)).status,404); assert.equal((await get('/stories/club-profile',live)).status,404);
+});
+test('previews and the approvals page stay out of search', async () => {
+  for (const [path,base] of [['/photos',host],['/approvals',live],['/approvals',host],['/provinces/maine',live]]) {
+    const response = await get(path,base); assert.match(response.headers.get('X-Robots-Tag'),/noindex/); assert.equal(response.headers.get('Cache-Control'),'no-store'); assert.match(await response.text(),/content="noindex/);
+  }
+  assert.ok(!sitemapPaths.includes('/approvals')); assert.match(await (await get('/photos')).text(),/class="preview-bar"/);
+});
+test('province pages show only that province, skip past events and escape listing text', async () => {
+  const html = await (await get('/provinces/nova-scotia')).text();
+  assert.match(html,/&lt;img src=x/); assert.doesNotMatch(html,/<img src=x|Old ride|Past Club|Border ride|Fundy meet/); assert.match(html,/1 event coming up/);
+  assert.match(await (await get('/provinces/nunavut')).text(),/Yours could be the first/);
+  assert.match(await (await get('/newsletter?province=Nova+Scotia')).text(),/January 2027/);
+  assert.match(await (await get('/make-a-day')).text(),/Fundy meet/);
+});
+test('the newsletter answer is required and never chosen in advance', async () => {
+  const html = await (await get('/newsletter')).text(), radios = html.match(/<input type="radio"[^>]*>/g);
+  assert.equal(radios.length,2);
+  for (const radio of radios) { assert.match(radio,/required/); assert.doesNotMatch(radio,/checked/); }
+});
+test('published stories show and their text is always escaped', async () => {
+  const story = {slug:'coast-club',kind:'Club profile',title:'The <b>Coast</b> Club',intro:'Who they are',body:'First line\n\n# A <i>heading</i>\n<script>alert(1)</script>',photo_path:null,event_id:id(4)};
+  const real = async url => Response.json(String(url).endsWith('public_stories') ? [story] : rows), read = async path => communityResponse(new Request(host+path),{fetcher:real,now});
+  const index = await (await read('/stories')).text(); assert.match(index,/&lt;b&gt;Coast/);
+  const page = await (await read('/stories/coast-club')).text(); assert.match(page,/<h2>A &lt;i&gt;heading/); assert.match(page,/&lt;script&gt;alert/); assert.doesNotMatch(page,/<script>/); assert.match(page,/Fundy meet/);
+  assert.equal((await read('/stories/not-there')).status,404);
+});
+test('every form waits for a sign-in and the approvals page holds no member content', async () => {
+  for (const path of ['/photos','/wheres-this','/good-stops','/make-a-day','/stories','/host-a-bike-night','/newsletter']) {
+    const html = await (await get(path)).text(); assert.match(html,/data-signed-out/,path); assert.match(html,/<div data-member hidden><form/,path);
+  }
+  const html = await (await get('/approvals')).text(); assert.match(html,/<div data-admin hidden>/); assert.match((await get('/photos')).headers.get('Content-Security-Policy'),/img-src 'self' data: blob: https:\/\/\*\.supabase\.co/);
+});
+test('a failed event service gives a retry page', async () => {
+  assert.equal((await communityResponse(new Request(host+'/provinces'),{now,fetcher:async () => new Response('',{status:500})})).status,503);
+});
+test('both builds link to the rider pages, and US choices are gone', async () => {
+  for (const mode of ['testing','production']) {
+    const dir = await mkdtemp(join(tmpdir(),'stroked-community-'));
+    await buildSite({mode,outDir:dir});
+    const html = await readFile(join(dir,'index.html'),'utf8'), routes = await readFile(join(dir,'_routes.json'),'utf8');
+    assert.ok(html.includes('href="/bike-nights"')); assert.ok(routes.includes('/bike-nights')); assert.ok(html.includes('stroked-join.js')); assert.doesNotMatch(html,/href="\/approvals"/);
+    assert.doesNotMatch(html,/United States|U\.S\. state/);
+    if (mode === 'production') assert.match(await readFile(join(dir,'sitemap.xml'),'utf8'),/https:\/\/stroked\.ca\/provinces\/ontario<\/loc>/);
+  }
+});
