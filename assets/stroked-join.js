@@ -33,11 +33,21 @@
       if (back && Date.now() - back.at < 30 * 60 * 1000 && /^\/[a-z]/.test(back.to)) location.assign(back.to);
     } catch { /* Nothing to go back to. */ }
   }
-  // The way in to the approvals page. The page itself checks the administrator again.
-  function account(own) {
-    let link = document.getElementById('strokedRiderApprovals'); const row = document.querySelector('#sv5SignedIn .actions'); if (!link && !row) return;
-    if (!link) { link = document.createElement('a'); link.id = 'strokedRiderApprovals'; link.href = '/approvals'; link.textContent = 'Rider approvals, stories and newsletter'; row.after(link); }
-    link.hidden = !own?.is_admin;
+  // The ways in to the approvals page: the top of the home page and the account window, with how many are waiting.
+  // The page itself checks the administrator again.
+  let links, counted;
+  async function account(own, db) {
+    const admin = own?.is_admin === true, place = document.querySelector('#sv5SignedIn .actions'); if (!links && !(admin && place)) return;
+    if (!links) {
+      links = [...document.querySelectorAll('.account-top'), place].map(box => {
+        const a = document.createElement('a'); a.href = '/approvals'; a.className = 'rider-approvals';
+        if (box === place) { a.id = 'strokedRiderApprovals'; box.before(a); } else box.prepend(a); return a;
+      });
+    }
+    const label = n => links.forEach(a => { a.textContent = a.id ? 'Rider photos, bike nights and stories' + (n ? ': ' + n + ' waiting for you' : '') : 'Approvals' + (n ? ' (' + n + ')' : ''); a.classList.toggle('waiting', n > 0); });
+    links.forEach(a => { a.hidden = !admin; }); if (!admin) { counted = null; label(0); return; } if (counted === own) return; counted = own; label(0);
+    const {data, error} = await db.rpc('stroked_live_v55_admin_rider_queue');
+    if (!error && counted === own) label(data.items.length + data.bike_nights.filter(n => n.status === 'waiting').length);
   }
   // Emails about bike nights link here.
   if (new URL(location.href).searchParams.get('bikenights') === '1') location.replace('/host-a-bike-night');

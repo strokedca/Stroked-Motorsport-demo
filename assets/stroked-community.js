@@ -134,10 +134,14 @@
   let user = null;
   function signIn() {
     const a = make('a', 'Sign in or join free', 'button'); a.href = '/?alerts=1';
+    return comeBack(a);
+  }
+  function comeBack(a) {
     a.addEventListener('click', () => { try { sessionStorage.setItem('stroked-return', JSON.stringify({to: location.pathname + location.search, at: Date.now()})); } catch { /* They can still come back by themselves. */ } }); return a;
   }
+  $$('[data-visitor]').forEach(comeBack);
   for (const box of $$('[data-signed-out]')) box.append(signIn());
-  function drawMember() { $$('[data-member]').forEach(n => { n.hidden = !user; }); $$('[data-signed-out]').forEach(n => { n.hidden = !!user; }); }
+  function drawMember() { $$('[data-member]').forEach(n => { n.hidden = !user; }); $$('[data-signed-out],[data-visitor]').forEach(n => { n.hidden = !!user; }); $$('[data-account]').forEach(n => { n.hidden = !user; }); }
 
   // Redrawing to a canvas shrinks the picture and drops hidden data such as the GPS location.
   async function shrink(file) {

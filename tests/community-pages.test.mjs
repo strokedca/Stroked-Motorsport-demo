@@ -44,6 +44,12 @@ test('banner photos exist, carry a credit and licence, and stay out of the rider
   }
   assert.deepEqual([...seen].sort(),siteFiles.filter(f => /^assets\/community\/.*\.jpg$/.test(f)).sort());
 });
+test('sign in and sign up are in the header of every rider page', async () => {
+  for (const path of [...sitemapPaths,'/approvals']) {
+    const header = (await (await get(path,live)).text()).split('</header>')[0];
+    assert.match(header,/data-visitor href="\/\?join=1">Join free/,path); assert.match(header,/data-visitor href="\/\?alerts=1">Sign in/,path); assert.match(header,/data-account hidden/,path);
+  }
+});
 test('previews and the approvals page stay out of search', async () => {
   for (const [path,base] of [['/photos',host],['/approvals',live],['/approvals',host],['/provinces/maine',live]]) {
     const response = await get(path,base); assert.match(response.headers.get('X-Robots-Tag'),/noindex/); assert.equal(response.headers.get('Cache-Control'),'no-store'); assert.match(await response.text(),/content="noindex/);

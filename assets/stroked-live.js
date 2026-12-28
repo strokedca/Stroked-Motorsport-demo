@@ -175,6 +175,17 @@
   // Sign-up prompt sits at the top of Explore events so first-time visitors see it before the video and filters.
   const joinAnchor = document.querySelector('#browse > .stroked-intro') || el('eventListHeading');
   joinAnchor.before(join);
+  // Sign in, sign up or My account always show at the top: in the header on computers, beside "For riders" on phones.
+  const accountBars = ['header', '#browse > .rider-links'].map(place => {
+    const bar = text('div', ''), add = (label, open, style='') => { const b = text('button', label); b.type = 'button'; b.className = style; b.onclick = open; bar.append(b); return b; };
+    bar.className = 'account-top';
+    const visitor = [add('Join free', () => { openAccount('rider'); choose('signup'); }), add('Sign in', () => { openAccount('rider'); choose('login'); }, 'secondary')];
+    const member = add('My account', () => openAccount('rider'));
+    document.querySelector(place)?.append(bar);
+    return signed => { visitor.forEach(b => { b.hidden = signed; }); member.hidden = !signed; };
+  });
+  const showAccountBars = signed => accountBars.forEach(show => show(signed));
+  showAccountBars(false);
   el('sv60ChooseSignup').onclick=()=>choose('signup');el('sv60ChooseLogin').onclick=()=>choose('login');
   el('sv53ResetPassword').onclick=()=>choose('reset');
   el('sv53AuthBack').onclick=()=>{authCaptcha.clear();form.hidden=true;positionAccountMessage();el('sv53Welcome').hidden=false;form.elements.namedItem('password').value='';form.elements.namedItem('confirm_password').value='';};
@@ -212,8 +223,8 @@
     const signed=Boolean(user), organizer=Boolean(account?.account_type==='organizer'||account?.is_admin);
     promotionTools?.setAccount(account,signed);engagement?.setAccount(account,signed);announcements?.setAccount(account,signed);
     pricingTools?.setAccount(account,signed);claims?.setAccount(account,user);
-    traffic?.setAccount(account);window.StrokedJoin?.account(account);
-    join.hidden = signed;
+    traffic?.setAccount(account);window.StrokedJoin?.account(account,db)?.catch?.(()=>{});
+    join.hidden = signed;showAccountBars(signed);
     const adminHelp=el('strokedAdminHelp');
     if(signed&&account?.is_admin===true){
       if(!adminHelp){
