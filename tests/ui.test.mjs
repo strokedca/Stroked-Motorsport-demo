@@ -50,10 +50,11 @@ for(const mode of ['testing','production'])test('public cleanup, accounts, redir
   }
   win.eval(sources.join('\n')+'\nwindow.__testOpenEvent = id => openEvent(id);');
   await settle();assert.equal(clientCount,1);
+  assert.equal($('cards').querySelectorAll('.province-toggle').length,13);$('cards').querySelector('[data-province="PEI"]').click();
   assert.equal($('cards').querySelectorAll('article.card').length,1,'only the server event is displayed');assert.doesNotMatch($('cards').textContent,/Stored fictional|Sample|preview/);
   assert.equal($('strokedEventCount').hidden,false);assert.equal($('strokedEventCount').textContent,'1 upcoming event across Canada');
   assert.equal($('sv56SignupCounts').children.length,0);assert.ok(!calls.some(c=>c.name.endsWith('admin_signup_stats')),'signed-out visitors do not request signup totals');
-  assert.equal($('moreNavigation').hidden,true);assert.equal(win.document.querySelector('.ad-hero'),null);assert.equal($('promotionCards').closest('section').hidden,true);assert.doesNotMatch($('promotionCards').textContent,/Stored demo|Ronan/);
+  assert.doesNotMatch(html,/Ask Stroked|Test a business listing|Demo only|Organizer dashboard demonstration/,'the old demonstration sections are gone');
   assert.equal($('eventForm').querySelectorAll('input[name="upgrade"]').length,0,'legacy demonstration upgrade checkboxes stay removed');assert.match($('promotionInformation').textContent,/Paid bookings are not open yet/);
   $('tabSponsor').click();assert.equal($('sponsor').classList.contains('hidden'),false,'promotion information opens from navigation');
   $('sponsor').querySelector('.promotion-free button').click();assert.equal($('add').classList.contains('hidden'),false,'free event posting remains directly available');
@@ -143,4 +144,9 @@ for(const mode of ['testing','production'])test('public cleanup, accounts, redir
   administrator=true;$('sv5Refresh').click();await settle();assert.ok($('strokedAdminHelp'));$('sv5Logout').click();await settle();assert.equal($('strokedAdminHelp'),null,'signing out removes administrator help');
   assert.deepEqual(errors,[]);
   }finally{win?.happyDOM.abort();await rm(dir,{recursive:true,force:true});}
+});
+test('a preview without events shows the public listings and never saves to them',async()=>{
+  const live=await readFile(new URL('../assets/stroked-live.js',import.meta.url),'utf8');
+  assert.deepEqual([...live.matchAll(/db\.rpc\('([^']+)'/g)].map(m=>m[1]).filter(name=>name.startsWith('stroked_live_v55_')),['stroked_live_v55_public_events'],'reading listings is the only fixed live call');
+  assert.match(live,/const sample=config\.testing&&!rows\?\.length;/);
 });

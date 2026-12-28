@@ -9,7 +9,7 @@ async function setup(pref=null,app=false){
  if(pref)win.localStorage.setItem('stroked.discovery.preferences',JSON.stringify(pref));
  win.document.write(await read('index.html'));
  const inline=[...win.document.querySelectorAll('script:not([src])')].map(n=>n.textContent).join('\n');
- win.eval(inline+'\n'+await read('assets/stroked-actions.js')+'\n'+(app?await read('assets/stroked-app.js'):'')+`\nwindow.autoTest={today:todayDay,filtered:getFiltered,reset:resetEventSearch,edit:editEvent,resetForm:resetEventForm,seed:rows=>{state.events=rows.map(normalize);render()}};`);
+ win.eval(inline+'\n'+await read('assets/stroked-actions.js')+'\n'+(app?await read('assets/stroked-app.js'):'')+`\nwindow.autoTest={today:todayDay,filtered:getFiltered,reset:resetEventSearch,edit:id=>{const event=state.events.find(e=>e.id===id);for(const input of $('eventForm').querySelectorAll('[name=categories]'))input.checked=vehicleCategories(event).includes(input.value);prepareVehicleForm($('eventForm'),event)},open:toggleProvince,resetForm:resetEventForm,seed:rows=>{state.events=rows.map(normalize);render()}};`);
  return {win,$:id=>win.document.getElementById(id),ui:win.autoTest};
 }
 const change=(win,n)=>n.dispatchEvent(new win.Event('change',{bubbles:true}));
@@ -20,6 +20,7 @@ test('one main automotive category includes legacy classics, commercial shows an
   assert.equal($('eventCategories').querySelectorAll('input').length,5);
   const row=(id,categories,vehicleFocus)=>({id,name:id,club:'Club',city:'Town',province:'PEI',date:ui.today(),categories,...(vehicleFocus?{vehicleFocus}:{}),rsvps:[]});
   ui.seed([row('Legacy classic',['Classic cars']),row('Truck show',['Cars & trucks'],['Commercial & Heavy Vehicles']),row('Mixed show',['Cars & trucks','Classic cars'],['Classic & Antique','Custom & Modified']),row('Modern meet',['Cars & trucks'],['Modern']),row('Motorcycle ride',['Motorcycles'])]);
+  ui.open('PEI');
   assert.equal($('vehicleFocusFilter').hidden,true);
   $('filterCat').value='Cars & trucks';change(win,$('filterCat'));
   assert.equal($('vehicleFocusFilter').hidden,false);assert.equal(ui.filtered().length,4);
