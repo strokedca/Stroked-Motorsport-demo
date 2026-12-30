@@ -36,10 +36,10 @@ test('banner photos exist, carry a credit and licence unless they are our own, a
   const seen = new Set();
   for (const path of sitemapPaths) {
     const html = await (await get(path,live)).text();
-    for (const [figure,file] of html.matchAll(/<figure class="hero-photo"><img src="\/([^"]+)".*?<\/figure>/g)) {
+    for (const [figure,file] of html.matchAll(/<figure class="hero-photo[^>]*><img (?:data-)?src="\/([^"]+)".*?<\/figure>/g)) {
       seen.add(file); assert.ok(siteFiles.includes(file),file); assert.ok((await readFile(new URL('../'+file,import.meta.url))).length < 400000,file);
       assert.match(figure,/alt="[^"]{10,}"/);
-      if (file === 'assets/community/rideau-canal-side-by-side.jpg') assert.equal(path,'/photos');
+      if (file === 'assets/community/rider-photos-blue-harley.jpg') { assert.equal(path,'/photos'); assert.doesNotMatch(figure,/figcaption/); continue; }
       assert.match(figure,/commons\.wikimedia\.org/); assert.match(figure,/creativecommons\.org/);
     }
     assert.ok(!/data-photo-grid[^>]*>\s*<(img|figure)/.test(html),path);

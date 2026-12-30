@@ -23,6 +23,33 @@
     $('[data-copy-result]').textContent = done ? 'Copied.' : 'Press Ctrl+C, or Copy on your phone.';
   });
 
+  // The banner changes picture by itself. It waits while someone points at it, tabs into it or presses Pause, and never moves for people who ask for less motion.
+  for (const box of $$('[data-slides]')) {
+    const slides = $$('.slide', box); if (slides.length < 2) continue;
+    let at = 0, asked = 0, timer, resting = false, paused = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // A picture that fails goes back in the queue so it can be tried again next time round.
+    const load = n => { const i = $('img', slides[n]); if (i.dataset.src) { const from = i.dataset.src; i.addEventListener('error', () => { i.removeAttribute('src'); i.dataset.src = from; }, {once: true}); i.src = from; delete i.dataset.src; } return i; };
+    const dots = slides.map((s, n) => { const d = make('button', '', 'dot'); d.type = 'button'; d.setAttribute('aria-label', 'Picture ' + (n + 1) + ' of ' + slides.length + ': ' + $('img', s).alt); d.addEventListener('click', () => show(n)); return d; });
+    const pause = button('', () => { paused = !paused; draw(); }, true), bar = make('div', '', 'slide-bar'); bar.append(...dots, pause); box.append(bar);
+    function draw() {
+      slides.forEach((s, n) => { s.classList.toggle('is-on', n === at); s.toggleAttribute('inert', n !== at); if (n === at) s.removeAttribute('aria-hidden'); else s.setAttribute('aria-hidden', 'true'); });
+      dots.forEach((d, n) => { if (n === at) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); }); pause.textContent = paused ? 'Play' : 'Pause';
+      clearTimeout(timer); asked++; if (!paused && !resting) { load((at + 1) % slides.length); timer = setTimeout(() => show((at + 1) % slides.length, true), Number(box.dataset.slides)); }
+    }
+    // The old picture stays up until the next one has arrived, so the banner is never empty.
+    function show(n, auto) {
+      clearTimeout(timer); const mine = ++asked, i = load(n), next = (n + 1) % slides.length;
+      const ready = () => { if (mine !== asked) return; if (auto && (paused || resting)) return; at = n; draw(); };
+      if (i.complete && i.naturalWidth) { ready(); return; }
+      i.addEventListener('load', ready, {once: true});
+      i.addEventListener('error', () => { if (mine === asked && !paused && !resting) timer = setTimeout(() => show(next, true), Number(box.dataset.slides)); }, {once: true});
+    }
+    const rest = on => () => { if (resting !== on) { resting = on; draw(); } };
+    box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') rest(true)(); }); box.addEventListener('pointerleave', rest(false));
+    box.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) rest(true)(); }); box.addEventListener('focusout', rest(false));
+    draw();
+  }
+
   const config = window.STROKED_CONFIG, core = window.StrokedCore, offline = () => $$('[data-connection]').forEach(n => { n.hidden = false; });
   if (!config || !core || !window.supabase?.createClient) { offline(); return; }
   const store = core.createAuthStorage(window, config.url);
