@@ -51,15 +51,31 @@
     return b;
   }
 
+  // The site and the member's own photos load at the same time, so each run claims its pictures before it waits for links.
   async function showPhotos(root = document) {
-    const images = $$('img[data-photo]', root).filter(i => /^riders\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/.test(i.dataset.photo)); if (!images.length) return;
-    const {data} = await db.storage.from(BUCKET).createSignedUrls([...new Set(images.map(i => i.dataset.photo))], 3600), found = new Map((data || []).map(d => [d.path, d.signedUrl]));
-    for (const image of images) { const url = found.get(image.dataset.photo); delete image.dataset.photo; if (url) { image.src = url; image.hidden = false; } else image.remove(); }
+    const wanted = $$('img[data-photo]', root).filter(i => /^riders\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/.test(i.dataset.photo)).map(i => [i, i.dataset.photo]); if (!wanted.length) return;
+    for (const [image] of wanted) delete image.dataset.photo;
+    const {data} = await db.storage.from(BUCKET).createSignedUrls([...new Set(wanted.map(w => w[1]))], 3600), found = new Map((data || []).map(d => [d.path, d.signedUrl]));
+    for (const [image, path] of wanted) { const url = found.get(path); if (url) { image.src = url; image.hidden = false; } else (image.closest('.photo-open') || image).remove(); }
   }
   const photo = (path, alt) => { const i = make('img'); i.alt = alt; i.loading = 'lazy'; i.dataset.photo = path; return i; };
+  // One full-size viewer for every photo. Esc, Close or a click beside the picture shuts it.
+  let viewer;
+  function openPhoto(image, words) {
+    if (!image.src) return;
+    if (!viewer) {
+      viewer = make('dialog', '', 'photo-viewer'); viewer.append(make('img'), make('p'), button('Close', () => viewer.close()));
+      viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); }); document.body.append(viewer);
+    }
+    const big = $('img', viewer); big.src = image.src; big.alt = image.alt; $('p', viewer).textContent = words; viewer.setAttribute('aria-label', image.alt || 'Photo'); viewer.showModal();
+  }
   function figure(entry) {
-    const f = make('figure'), c = make('figcaption'); if (entry.photo_path) f.append(photo(entry.photo_path, entry.title));
-    c.append(make('b', entry.title), document.createTextNode([entry.town, provinceName(entry.province), entry.credit && 'Photo: ' + entry.credit].filter(Boolean).join(' · '))); f.append(c); return f;
+    const f = make('figure'), c = make('figcaption'), about = [entry.town, provinceName(entry.province), entry.credit && 'Photo: ' + entry.credit].filter(Boolean).join(' · ');
+    if (entry.photo_path) {
+      const image = photo(entry.photo_path, entry.title), open = make('button', '', 'photo-open'); open.type = 'button'; open.setAttribute('aria-label', 'See the full photo: ' + entry.title); open.append(image);
+      open.addEventListener('click', () => openPhoto(image, [entry.title, about].filter(Boolean).join(' · '))); f.append(open);
+    }
+    c.append(make('b', entry.title), document.createTextNode(about)); f.append(c); return f;
   }
   function tile(title, lines, path) { const t = make('div', '', 'tile'); if (path) t.append(photo(path, title)); t.append(make('h3', title)); for (const line of lines) if (line) t.append(make('p', line)); return t; }
   const nightTitle = n => (n.weekly ? weekday(n.next) + 's in ' : 'One night in ') + n.town;
