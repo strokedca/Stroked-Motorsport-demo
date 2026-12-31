@@ -1,8 +1,8 @@
 # Ride Guide sales
 
-**Status: not launched.** `ride-guide.html` shows both guides. Every button says "Coming soon" until a Stripe Payment Link is added in `assets/stroked-ride-guide-config.js`. Do not merge until the owner approves.
+**Status: not launched.** `ride-guide.html` shows the Maritimes guide. Every button says "Coming soon" until a Stripe Payment Link is added in `assets/stroked-ride-guide-config.js`. Do not merge until the owner approves.
 
-Suggested prices: digital $19.95, printed $39.95 plus mailing. The owner has not approved these yet.
+Suggested prices: digital $12.95, printed $24.95 plus mailing. The owner has not approved these yet.
 
 ## Turning on a guide
 

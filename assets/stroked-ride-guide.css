@@ -6,4 +6,5 @@
 .rg-buy{padding:12px 0;border-top:1px solid #405064}.rg-price{margin:0 0 8px;font-size:22px;font-weight:850}.rg-price span{font-size:14px;font-weight:600;color:#b9c6d6}.rg-buy .button{width:100%}
 span.button[aria-disabled=true]{cursor:default;opacity:.8}span.button[aria-disabled=true]:hover{filter:none}
 .rg-list{margin:0;padding-left:20px}.rg-list li{margin:7px 0}
-@media(max-width:900px){.two:has(.rg-book){grid-template-columns:1fr}}@media(max-width:430px){.rg-book{grid-template-columns:1fr}.rg-cover{width:170px;margin:auto}}
+@media(max-width:430px){.rg-book{grid-template-columns:1fr}.rg-cover{width:170px;margin:auto}}
+.rg-cover .rg-long{font-size:26px}.rg-book .two{gap:20px}@media(max-width:720px){.rg-book .two{grid-template-columns:1fr;gap:0}}
