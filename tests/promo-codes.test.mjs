@@ -66,3 +66,9 @@ test('the promo code migration keeps codes away from anonymous visitors and work
   assert.doesNotMatch(sql.slice(sql.indexOf('create function stroked_payments.redeem_promo')),/settings where environment=p_env and enabled/,'redeeming does not require paid sales to be open');
   assert.match(sql,/amount_cents,payment_status,status,paid_at,promo_code\)\n values\(.*,0,'paid','awaiting_publication',now\(\),k\.code\)/);
 });
+
+test('promo codes sit in the admin Payments & promo codes tab',async()=>{
+  const live=await readFile(new URL('../assets/stroked-live.js',import.meta.url),'utf8');
+  assert.match(live,/\['Payments','Payments & promo codes'\]/);
+  assert.match(live,/el\('sv58Payments'\)\.append\(el\('strokedAdminPromoCodes'\)\)/);
+});
