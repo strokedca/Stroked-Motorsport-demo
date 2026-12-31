@@ -1,6 +1,6 @@
 # Stroked payments
 
-**Current status: advertising and event upgrade sales are paused at the owner's request.** Public offers are hidden, new promotion bookings are disabled server-side, and the fifteen advertising/upgrade Payment Links are inactive. The Donation checkout, existing payment records and free administrator promotions remain available. The prices described below are historical pending review.
+**Current status: business advertising is open; event upgrade sales stay paused.** `data-stroked-advertising="business"` on the page body shows the business packages and the Featured Businesses strip. Checkout also needs `stroked_payments.settings.enabled` for production and the six business Payment Links to be active in Stripe. The nine event upgrade Payment Links stay inactive. To close all sales, set the attribute back to `paused` and turn the setting off. The Donation checkout, existing payment records and free administrator promotions remain available.
 
 The owner approved the duration prices and confirmed on 2026-11-12 that Stroked has no GST/HST registration and does not currently collect GST/HST. These payments add no tax. Do not enable a 15% rate or Stripe Tax without a subsequent confirmed registration and appropriate configuration.
 

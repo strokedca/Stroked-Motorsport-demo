@@ -33,7 +33,7 @@ test('production upload contains the current app and routes to live services wit
     assert.match(await readFile(join(dir,'sitemap.xml'),'utf8'),/<loc>https:\/\/stroked.ca\/<\/loc>/);
     assert.match(html,/<h3>Promote an event<\/h3>/,'event promotion has its own public information path');
     assert.match(html,/<h3>Advertise a business<\/h3>/,'business advertising has its own public information path');
-    assert.match(html,/Paid bookings are not open yet/,'production clearly states that purchases are paused');
+    assert.match(html,/Event promotion bookings are not open yet/,'production clearly states which purchases are paused');
     assert.match(await readFile(join(dir,'assets/stroked-pricing.js'),'utf8'),/No GST\/HST is currently added/,'the prepared checkout keeps the tax disclosure');
     const files=(await readdir(dir,{recursive:true})).filter(p=>!['assets'].includes(p)).sort();
     assert.deepEqual(files.filter(p=>p.endsWith('.html')),['about.html','clothing-apparel.html','contact.html','guides.html','guides/maritime-trail-permits.html','guides/maritimes-motorcycle-rides.html','guides/plan-a-poker-run.html','guides/snowmobile-poker-run.html','how-it-works.html','index.html','motorsports.html','offline.html','privacy.html','unsubscribe.html'],'only the published public pages are runnable');
