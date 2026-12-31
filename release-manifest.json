@@ -3,6 +3,11 @@
   "mode": "production",
   "rpcPrefix": "stroked_live_v55_",
   "files": {
+    "ride-guide.html": "9526023a132f53125cfc4361d53978bbe4c7430445bed2b2d9707de80d16b9f4",
+    "assets/stroked-ride-guide.css": "e2b205ffd4ab3e61204f3a4a164e65bddc014885002e4a14b1472039e7a9c5f6",
+    "assets/stroked-ride-guide-logo.webp": "13215d30f8c48046907fb8f0d5d9a5941b5c50908c0d80b31cd0f381be54e740",
+    "assets/stroked-ride-guide-config.js": "0217ade221a80773e7ba35dcae385bc4890750bd23651b88def4d52fae64bd83",
+    "assets/stroked-ride-guide.js": "a0f82c0e3e0cf3e3f813cd5f7bc3144a04c39c1f36d71697c4cf5d0efdc8fba1",
     "assets/stroked-claims.js": "3a401f2359a1ad6cc94943439fc387dc97b5f19456a9663540ac75cbd0968f57",
     "assets/stroked-event-page.css": "8f51f34f32cc4070c24240ea6b700305b938fc8a0ddcb4f112d033d28b7531b1",
     "assets/stroked-event-page.js": "d5cf13b9f167c730c7bde7bfe688c96058c48b0e9a733165b01ea682f61e8a84",
@@ -48,7 +53,7 @@
     "clothing-apparel.html": "31affbb8c59209ad0cacd4167c7a5a3001c2ddaf55f91ceb9fc15521784aa140",
     "contact.html": "63050b1baa338c03e5d9094edf2fafb0eff8b8d3d7648016eaa3ae4e5b1bd342",
     "privacy.html": "fc35d48f3804f44ac8850c375d0713950fdc5c07412d10c856777e637323b654",
-    "guides.html": "8eb2d0b5532889c3e2ca29cb0d1ff12db58ca32ef02f04097b6872c557a7c95e",
+    "guides.html": "ec9c953dcda371e3380aeda4b7bff8c575b4840c30ac6933e8ad4dced9fadf6f",
     "guides/snowmobile-poker-run.html": "7b32d83211db02610fb2458673ecf4946ab46373126bf70e85153d914a6a2132",
     "guides/maritime-trail-permits.html": "3dd7ed408bd24768c1a328afce1f01f8aca86195de203a64f2c829b4c557dcd6",
     "guides/maritimes-motorcycle-rides.html": "1864b36a1e087c98edbcada7f698477f934803273ca498ef20c8da25e93c8a0b",
@@ -79,7 +84,7 @@
     "assets/community/mount-carleton-sleds.jpg": "4f9ffbcdf8674c245f788786041e7d716c0ee1262d56a54372b683b1308a0705",
     "assets/community/rider-photos-blue-harley.jpg": "fb0d3aa5d2ba7f13a5c1360d81486c6a5ecbafe97116561769f127518482562a",
     "robots.txt": "01938262823c7b0ced06b5ecdfd52874273cc6d9fcb6918a336a92e10fd272ec",
-    "sitemap.xml": "d2d0cbbbe3556da4002f3c6dcfaa0e533edb28e73ddc75cacc268b2c70292779",
+    "sitemap.xml": "5bd0760b7316fb38b7d7853630777ea650c2138778553a2d8dba4161f18f26d6",
     "_routes.json": "f22db065d74abbb1ec37c9e98dee66e69491be8e2bc2b2bc1f76464bb6364657",
     "_headers": "d088d7d87b9fb3430729f9b89e4bf301d6e9b3736c7efb806407a99800204c8d"
   }
