@@ -23,6 +23,33 @@
     $('[data-copy-result]').textContent = done ? 'Copied.' : 'Press Ctrl+C, or Copy on your phone.';
   });
 
+  // The banner changes picture by itself. It waits while someone points at it, tabs into it or presses Pause, and never moves for people who ask for less motion.
+  for (const box of $$('[data-slides]')) {
+    const slides = $$('.slide', box); if (slides.length < 2) continue;
+    let at = 0, asked = 0, timer, resting = false, paused = !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    // A picture that fails goes back in the queue so it can be tried again next time round.
+    const load = n => { const i = $('img', slides[n]); if (i.dataset.src) { const from = i.dataset.src; i.addEventListener('error', () => { i.removeAttribute('src'); i.dataset.src = from; }, {once: true}); i.src = from; delete i.dataset.src; } return i; };
+    const dots = slides.map((s, n) => { const d = make('button', '', 'dot'); d.type = 'button'; d.setAttribute('aria-label', 'Picture ' + (n + 1) + ' of ' + slides.length + ': ' + $('img', s).alt); d.addEventListener('click', () => show(n)); return d; });
+    const pause = button('', () => { paused = !paused; draw(); }, true), bar = make('div', '', 'slide-bar'); bar.append(...dots, pause); box.append(bar);
+    function draw() {
+      slides.forEach((s, n) => { s.classList.toggle('is-on', n === at); s.toggleAttribute('inert', n !== at); if (n === at) s.removeAttribute('aria-hidden'); else s.setAttribute('aria-hidden', 'true'); });
+      dots.forEach((d, n) => { if (n === at) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); }); pause.textContent = paused ? 'Play' : 'Pause';
+      clearTimeout(timer); asked++; if (!paused && !resting) { load((at + 1) % slides.length); timer = setTimeout(() => show((at + 1) % slides.length, true), Number(box.dataset.slides)); }
+    }
+    // The old picture stays up until the next one has arrived, so the banner is never empty.
+    function show(n, auto) {
+      clearTimeout(timer); const mine = ++asked, i = load(n), next = (n + 1) % slides.length;
+      const ready = () => { if (mine !== asked) return; if (auto && (paused || resting)) return; at = n; draw(); };
+      if (i.complete && i.naturalWidth) { ready(); return; }
+      i.addEventListener('load', ready, {once: true});
+      i.addEventListener('error', () => { if (mine === asked && !paused && !resting) timer = setTimeout(() => show(next, true), Number(box.dataset.slides)); }, {once: true});
+    }
+    const rest = on => () => { if (resting !== on) { resting = on; draw(); } };
+    box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') rest(true)(); }); box.addEventListener('pointerleave', rest(false));
+    box.addEventListener('focusin', e => { if (e.target.matches(':focus-visible')) rest(true)(); }); box.addEventListener('focusout', rest(false));
+    draw();
+  }
+
   const config = window.STROKED_CONFIG, core = window.StrokedCore, offline = () => $$('[data-connection]').forEach(n => { n.hidden = false; });
   if (!config || !core || !window.supabase?.createClient) { offline(); return; }
   const store = core.createAuthStorage(window, config.url);
@@ -51,15 +78,31 @@
     return b;
   }
 
+  // The site and the member's own photos load at the same time, so each run claims its pictures before it waits for links.
   async function showPhotos(root = document) {
-    const images = $$('img[data-photo]', root).filter(i => /^riders\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/.test(i.dataset.photo)); if (!images.length) return;
-    const {data} = await db.storage.from(BUCKET).createSignedUrls([...new Set(images.map(i => i.dataset.photo))], 3600), found = new Map((data || []).map(d => [d.path, d.signedUrl]));
-    for (const image of images) { const url = found.get(image.dataset.photo); delete image.dataset.photo; if (url) { image.src = url; image.hidden = false; } else image.remove(); }
+    const wanted = $$('img[data-photo]', root).filter(i => /^riders\/[a-f0-9-]{36}\/[a-f0-9-]{36}\.jpg$/.test(i.dataset.photo)).map(i => [i, i.dataset.photo]); if (!wanted.length) return;
+    for (const [image] of wanted) delete image.dataset.photo;
+    const {data} = await db.storage.from(BUCKET).createSignedUrls([...new Set(wanted.map(w => w[1]))], 3600), found = new Map((data || []).map(d => [d.path, d.signedUrl]));
+    for (const [image, path] of wanted) { const url = found.get(path); if (url) { image.src = url; image.hidden = false; } else (image.closest('.photo-open') || image).remove(); }
   }
   const photo = (path, alt) => { const i = make('img'); i.alt = alt; i.loading = 'lazy'; i.dataset.photo = path; return i; };
+  // One full-size viewer for every photo. Esc, Close or a click beside the picture shuts it.
+  let viewer;
+  function openPhoto(image, words) {
+    if (!image.src) return;
+    if (!viewer) {
+      viewer = make('dialog', '', 'photo-viewer'); viewer.append(make('img'), make('p'), button('Close', () => viewer.close()));
+      viewer.addEventListener('click', event => { if (event.target === viewer) viewer.close(); }); document.body.append(viewer);
+    }
+    const big = $('img', viewer); big.src = image.src; big.alt = image.alt; $('p', viewer).textContent = words; viewer.setAttribute('aria-label', image.alt || 'Photo'); viewer.showModal();
+  }
   function figure(entry) {
-    const f = make('figure'), c = make('figcaption'); if (entry.photo_path) f.append(photo(entry.photo_path, entry.title));
-    c.append(make('b', entry.title), document.createTextNode([entry.town, provinceName(entry.province), entry.credit && 'Photo: ' + entry.credit].filter(Boolean).join(' · '))); f.append(c); return f;
+    const f = make('figure'), c = make('figcaption'), about = [entry.town, provinceName(entry.province), entry.credit && 'Photo: ' + entry.credit].filter(Boolean).join(' · ');
+    if (entry.photo_path) {
+      const image = photo(entry.photo_path, entry.title), open = make('button', '', 'photo-open'); open.type = 'button'; open.setAttribute('aria-label', 'See the full photo: ' + entry.title); open.append(image);
+      open.addEventListener('click', () => openPhoto(image, [entry.title, about].filter(Boolean).join(' · '))); f.append(open);
+    }
+    c.append(make('b', entry.title), document.createTextNode(about)); f.append(c); return f;
   }
   function tile(title, lines, path) { const t = make('div', '', 'tile'); if (path) t.append(photo(path, title)); t.append(make('h3', title)); for (const line of lines) if (line) t.append(make('p', line)); return t; }
   const nightTitle = n => (n.weekly ? weekday(n.next) + 's in ' : 'One night in ') + n.town;
