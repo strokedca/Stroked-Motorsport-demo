@@ -3,6 +3,7 @@ import {test} from 'node:test';import assert from 'node:assert/strict';import {r
 async function setup({admin=false,events=[]}={}){
   const w=new Window({url:'https://stroked.ca/',settings:{disableCSSFileLoading:true,disableJavaScriptFileLoading:true}});
   w.document.write(await readFile(new URL('../index.html',import.meta.url),'utf8'));
+  w.document.body.dataset.strokedAdvertising='paused';
   w.document.getElementById('strokedAccountRoot').innerHTML='<div id="sv5SignedIn"></div><div id="sv5Admin"></div>';
   w.HTMLDialogElement.prototype.showModal=function(){this.open=true;};w.HTMLDialogElement.prototype.close=function(){this.open=false;};
   const calls=[];let opened=0;

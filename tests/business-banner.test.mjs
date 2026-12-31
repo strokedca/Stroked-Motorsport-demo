@@ -5,10 +5,10 @@ import {Window} from 'happy-dom';
 
 const source=await readFile(new URL('../assets/stroked-promotions.js',import.meta.url),'utf8');
 const ad=(id,changes={})=>({id,payload:{kind:'Business advertisement',title:'Test business '+id,tagline:'Parts, service and accessories',description:'Approved business information.',link:'https://example.test/'+id,active:true,featured:true,start_date:'2000-01-01',end_date:'',categories:[],...changes}});
-function setup(initialRows=[],{reduced=false}={}){
+function setup(initialRows=[],{reduced=false,mode='paused',random=0}={}){
   const win=new Window({url:'https://stroked.ca/'});
   win.document.write('<div class="account-dock"></div><div id="sv5Admin"></div><section id="browse"><h2>Find your next event</h2><select id="filterCat"><option value="">All motorsports</option><option>Motorcycles</option><option>Snowmobiles</option></select><div id="cards"></div><details id="calendarViewDetails"></details></section><dialog id="detailsDialog"><div id="detailBody"></div></dialog>');
-  win.document.body.dataset.strokedAdvertising='paused';
+  win.document.body.dataset.strokedAdvertising=mode;win.Math.random=()=>random;
   win.HTMLElement.prototype.scrollIntoView=()=>{};
   let motionChanged,visibility='visible',rows=[...initialRows],sequence=100000;
   win.matchMedia=()=>({matches:reduced,addEventListener:(type,callback)=>{motionChanged=callback;}});
@@ -100,4 +100,29 @@ test('administrator can publish and hide a business in the shared banner without
     assert.equal(calls.filter(c=>c.name==='save_promotion').length,1);assert.equal(calls.some(c=>/(checkout|create_booking)/.test(c.name)),false);assert.equal(win.document.body.dataset.strokedAdvertising,'paused');
     [...$('sv56PromotionList').querySelectorAll('button')].find(b=>b.textContent==='Hide').click();await new Promise(resolve=>setTimeout(resolve,20));assert.equal($('sv56BusinessBanner').hidden,true);
   }finally{win.happyDOM.abort();}
+});
+
+test('open advertising fills an unsold spot with a house ad and never puts it ahead of a paying business',async()=>{
+  const empty=setup([],{mode:'business'});
+  try{
+    empty.tools.renderPublic();assert.equal(empty.$('sv56BusinessBanner').hidden,true,'nothing shows until approved ads have loaded');
+    await empty.tools.refreshPublic();assert.equal(empty.$('sv56BusinessBanner').hidden,false);assert.equal(empty.current(),'stroked-house-ad');
+    assert.equal(empty.$('sv56BusinessControls').hidden,true);assert.match(empty.$('sv56BusinessSlides').textContent,/Your business could be here/);
+    let opened=0;const tab=empty.win.document.createElement('button');tab.id='tabSponsor';tab.onclick=()=>opened++;empty.win.document.body.append(tab);
+    empty.$('sv56BusinessSlides').querySelector('button').click();assert.equal(opened,1,'the house ad opens Promote & advertise');
+    empty.setRows([ad('one')]);await empty.tools.refreshPublic();assert.equal(empty.current(),'one','an approved business is shown first');
+    assert.equal(empty.$('sv56BusinessSlides').children.length,2);
+  }finally{empty.win.happyDOM.abort();}
+  const full=setup(['a','b','c','d','e'].map(id=>ad(id)),{mode:'business'});
+  try{await full.tools.refreshPublic();assert.equal(full.$('sv56BusinessSlides').children.length,5,'five businesses leave no house ad');assert.doesNotMatch(full.$('sv56BusinessSlides').textContent,/could be here/);}
+  finally{full.win.happyDOM.abort();}
+});
+
+test('the first business shown is picked at random among featured businesses only',async()=>{
+  const rows=[ad('card',{featured:false}),ad('one'),ad('two')];
+  for(const [random,expected] of [[0,'one'],[0.99,'two']]){
+    const s=setup(rows,{mode:'business',random});
+    try{await s.tools.refreshPublic();assert.equal(s.current(),expected);s.tick();const next=s.current();s.tools.renderPublic();assert.equal(s.current(),next,'later renders keep the current business');}
+    finally{s.win.happyDOM.abort();}
+  }
 });

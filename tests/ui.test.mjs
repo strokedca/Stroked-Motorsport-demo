@@ -55,7 +55,7 @@ for(const mode of ['testing','production'])test('public cleanup, accounts, redir
   assert.equal($('strokedEventCount').hidden,false);assert.equal($('strokedEventCount').textContent,'1 upcoming event across Canada');
   assert.equal($('sv56SignupCounts').children.length,0);assert.ok(!calls.some(c=>c.name.endsWith('admin_signup_stats')),'signed-out visitors do not request signup totals');
   assert.doesNotMatch(html,/Ask Stroked|Test a business listing|Demo only|Organizer dashboard demonstration/,'the old demonstration sections are gone');
-  assert.equal($('eventForm').querySelectorAll('input[name="upgrade"]').length,0,'legacy demonstration upgrade checkboxes stay removed');assert.match($('promotionInformation').textContent,/Paid bookings are not open yet/);
+  assert.equal($('eventForm').querySelectorAll('input[name="upgrade"]').length,0,'legacy demonstration upgrade checkboxes stay removed');assert.match($('promotionInformation').textContent,/Business advertising is open/);
   $('tabSponsor').click();assert.equal($('sponsor').classList.contains('hidden'),false,'promotion information opens from navigation');
   $('sponsor').querySelector('.promotion-free button').click();assert.equal($('add').classList.contains('hidden'),false,'free event posting remains directly available');
   $('tabBrowse').click();
