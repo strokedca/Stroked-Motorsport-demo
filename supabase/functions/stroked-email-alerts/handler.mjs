@@ -7,6 +7,12 @@ export function emailContent(job) {
         'Stroked Motorsports Events · Born in PEI, built for Canada.', 'https://stroked.ca/ · info@stroked.ca',
         test ? 'Manage announcement choices: https://stroked.ca/?alerts=1' : 'You subscribed to Stroked announcements. Unsubscribe: ' + unsubscribe].filter(Boolean).join('\n\n')};
   }
+  if (job.kind === 'bike_night' || job.kind === 'newsletter') {
+    const footer = job.kind === 'newsletter'
+      ? 'You chose yes to the monthly Stroked newsletter. Unsubscribe: https://stroked.ca/unsubscribe.html#newsletter=' + job.unsubscribe_token
+      : 'You are getting this because you sent a bike night invite on Stroked.\n\nStroked Motorsports Events · https://stroked.ca/ · info@stroked.ca';
+    return {subject: job.payload.subject.replace(/[\r\n]/g, ' ').slice(0, 180), text: job.payload.body + '\n\n' + footer};
+  }
   const event = job.payload.event || {};
   const link = 'https://stroked.ca/?event=live-' + job.event_id;
   const heading = ({confirmation:'Your RSVP is saved',event_update:'Event update',new_event:'New event for you',reminder:'Your event is tomorrow'})[job.kind] || 'Event update';

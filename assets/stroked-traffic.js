@@ -38,7 +38,7 @@
   const privacyNotice = node('p', 'We use limited technical information to count site visits, understand traffic and prepare overall audience reports. These traffic reports do not include your name, email address or member account details.');
   privacyNotice.id = 'strokedTrafficPrivacyNotice';
   privacy.append(privacyHeading, privacyNotice);
-  privacy.append(node('p', 'The counter uses a random browser identifier stored on this device for up to one year. Reports contain daily and monthly totals, event opens, share-button clicks and broad sources or recognized campaign labels. We do not store full referral URLs or arbitrary campaign text. Network addresses are briefly processed for rate limits and stored as changing hashes for up to two days. Server browser identifiers are removed within two calendar months. Aggregate history is retained for advertising reports.'));
+  privacy.append(node('p', 'The counter uses a random browser identifier stored on this device for up to one year. Reports contain daily and monthly totals, event opens, share-button clicks, sign-up forms sent after viewing an event and broad sources or recognized campaign labels. We do not store full referral URLs or arbitrary campaign text. Network addresses are briefly processed for rate limits and stored as changing hashes for up to two days. Server browser identifiers are removed within two calendar months. Aggregate history is retained for advertising reports.'));
   privacy.append(node('p', 'If you have a member account, your account details are stored separately to operate your account. Aggregate counts of verified account setups and saved RSVPs help us understand how the site is used; these counts do not identify members.'));
   const privacyLabel = node('label');
   const optOut = node('input');
@@ -130,13 +130,21 @@
     } catch { /* Measurement must never interrupt the site. */ }
   }
   async function action(name,target) {
-    if (!eligible() || !['event_open','share_click'].includes(name) || !uuid.test(target)) return;
+    if (!eligible() || !['event_open','share_click','signup_submit'].includes(name) || !uuid.test(target)) return;
     const key=name+':'+target,previous=recentActions.get(key)||0;
     if (Date.now()-previous<5000) return;
     const visitor=visitorId();if(!visitor)return;
     recentActions.set(key,Date.now());
+    if (name==='event_open') try { sessionStorage.setItem('stroked-last-event',JSON.stringify({id:target,expires:Date.now()+2*3600000})); } catch { /* Optional. */ }
     const entry=campaignSource();
     return transmit({kind:'action',action:name,target_id:target,event_id:crypto.randomUUID(),visitor_id:visitor,path:location.pathname,source:entry.source,campaign:entry.campaign});
+  }
+  // Credits a sent sign-up form to the event last opened in this tab. Totals only.
+  function signup() {
+    try {
+      const last = JSON.parse(sessionStorage.getItem('stroked-last-event') || 'null');
+      if (last?.expires > Date.now()) return action('signup_submit', last.id);
+    } catch { /* Optional. */ }
   }
   async function start() {
     if (!eligible() || sent) return;
@@ -246,7 +254,7 @@
       if (view.value === 'all') return report.all_time;
       return report.years.find(row => String(row.year) === year.value) || {visits:0, page_views:0};
     }
-    const actionLabels={event_open:'Event opens',share_click:'Share-button clicks',account_setup:'Verified account setups',rsvp_save:'RSVP saves'};
+    const actionLabels={event_open:'Event opens',share_click:'Share-button clicks',account_setup:'Verified account setups',rsvp_save:'RSVP saves',signup_submit:'Sign-up forms sent after viewing an event'};
     function activityRows() {
       if(!engagement)return [];
       const prefix=view.value==='month'?month.value:view.value==='year'?year.value:'';
@@ -259,10 +267,10 @@
       const rows=activityRows(),sum=name=>rows.filter(row=>row.action===name).reduce((total,row)=>total+Number(row.total),0);
       const totals=node('div');totals.className='traffic-table';table(totals,['Metric','Count'],Object.entries(actionLabels).map(([key,label])=>[label,sum(key)]));activity.append(totals);
       const events=new Map(),sources=new Map();
-      for(const row of rows){if(row.event_id){let item=events.get(row.event_id);if(!item){item={name:row.event_name,event_open:0,share_click:0,rsvp_save:0};events.set(row.event_id,item);}item[row.action]=(item[row.action]||0)+Number(row.total);}
+      for(const row of rows){if(row.event_id){let item=events.get(row.event_id);if(!item){item={name:row.event_name,event_open:0,share_click:0,rsvp_save:0,signup_submit:0};events.set(row.event_id,item);}item[row.action]=(item[row.action]||0)+Number(row.total);}
         if(['event_open','share_click'].includes(row.action)){const key=row.source+'|'+row.campaign;let item=sources.get(key);if(!item){item={source:row.source,campaign:row.campaign,event_open:0,share_click:0};sources.set(key,item);}item[row.action]+=Number(row.total);}}
       const eventTable=node('div'),sourceTable=node('div');eventTable.className=sourceTable.className='traffic-table';
-      table(eventTable,['Event','Opens','Share clicks','RSVP saves'],[...events.values()].sort((a,b)=>b.event_open-a.event_open).map(row=>[row.name,row.event_open,row.share_click,row.rsvp_save]));
+      table(eventTable,['Event','Opens','Share clicks','RSVP saves','Sign-ups'],[...events.values()].sort((a,b)=>b.event_open-a.event_open).map(row=>[row.name,row.event_open,row.share_click,row.rsvp_save,row.signup_submit]));
       table(sourceTable,['Source','Campaign','Opens','Share clicks'],[...sources.values()].map(row=>[labels[row.source]||row.source,row.campaign||'Unlabelled',row.event_open,row.share_click]));
       activity.append(node('h4','Event activity for selected period'),eventTable,node('h4','Sources & campaigns for event activity'),sourceTable,node('p','Use recognized campaign links for Facebook launch, ARK clubs, PEISA, ATVANS, Quad NB, Snowmobile NB, Moto Canada or CMA. Browser privacy settings and storage blocking reduce measured coverage.'));
     }
@@ -408,7 +416,7 @@
       }
     };
   }
-  window.StrokedTraffic = Object.freeze({mount, start:begin, action});
+  window.StrokedTraffic = Object.freeze({mount, start:begin, action, signup});
   if (ready) start();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') start();

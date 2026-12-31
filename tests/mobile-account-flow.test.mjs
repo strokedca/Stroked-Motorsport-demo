@@ -15,6 +15,7 @@ test('a guest can choose signup or login directly and completes the selected RSV
   const row={id,payload:{name:'Account flow ride',club:'Test Club',city:'Charlottetown',province:'Prince Edward Island',date,time:'19:00',categories:['Motorcycles'],status:'Scheduled'},counts:{going:0,guests:0,interested:0}};
   win.supabase={createClient:()=>({auth:{
     getUser:async()=>({data:{user}}),getSession:async()=>({data:{session:null}}),onAuthStateChange:()=>({}),
+    resend:async()=>({error:null}),
     signUp:async input=>{registration=input;return {data:{session:null}};},
     signInWithPassword:async()=>{user={id:'test-rider',email:'rider@example.test'};return {data:{session:{user}}};}
   },rpc:async(name,args)=>({data:name.endsWith('public_events')?[row]:name.endsWith('notification_status')?true:name.endsWith('my_account')?{account_type:'rider',profile:{}}:name.endsWith('my_events')?[]:name.endsWith('my_rsvp')?(saves.length?{response:saves.at(-1).p_response,guests:saves.at(-1).p_guests,email_updates:saves.at(-1).p_email_updates}:null):name.endsWith('save_rsvp')?(saves.push(args),true):null})})};
@@ -40,6 +41,15 @@ test('a guest can choose signup or login directly and completes the selected RSV
     form.dispatchEvent(new win.Event('submit',{bubbles:true,cancelable:true}));await settle();
     assert.equal(new URL(registration.options.emailRedirectTo).searchParams.get('event'),'live-'+id);
     assert.match($('sv5Message').textContent,/Check your email/);
+    // An existing member gets no confirmation email, so the way in comes first, worded the same for everyone.
+    assert.match($('sv5Message').textContent,/^Already joined\? Sign in or reset your password\./);
+    const [signIn,resetPassword]=$('sv5Message').querySelectorAll('button');
+    assert.equal(signIn.disabled,false);resetPassword.click();
+    assert.equal($('sv53AuthHeading').textContent,'Reset your password');assert.equal(form.elements.namedItem('email').value,'rider@example.test');
+    $('sv60ChooseSignup').click();$('sv55Resend').click();await settle();
+    assert.match($('sv5Message').textContent,/^Already joined\? Sign in or reset your password\./);
+    $('sv5Message').querySelector('button').click();
+    assert.equal($('sv53AuthHeading').textContent,'Sign in to Stroked');assert.equal(form.elements.namedItem('email').value,'rider@example.test');
     assert.equal(saves.length,0);
     const confirmed=new Window({url:registration.options.emailRedirectTo+'#type=signup&access_token=mock-confirmation',settings:{disableCSSFileLoading:true,disableJavaScriptFileLoading:true}});
     const verified={id:'confirmed-rider',user_metadata:registration.options.data};

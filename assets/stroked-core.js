@@ -100,7 +100,16 @@
       }
     };
   }
-  const api = {uuid, isoDate, day, eventId, totals, rsvp, callbackUrl, createAuthStorage};
+  // Redrawing to a canvas shrinks the picture and drops hidden data such as the GPS location.
+  async function shrinkPhoto(file) {
+    if (!/^image\/(jpeg|png|webp)$/.test(file.type) || file.size > 25 * 1024 * 1024) throw Error('Choose a JPG, PNG or WebP photo under 25 MB');
+    let bitmap; try { bitmap = await createImageBitmap(file); } catch { throw Error('That photo could not be opened. Try another one'); }
+    const scale = Math.min(1, 1600 / Math.max(bitmap.width, bitmap.height)), canvas = document.createElement('canvas');
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const ink = canvas.getContext('2d'); ink.fillStyle = '#fff'; ink.fillRect(0, 0, canvas.width, canvas.height); ink.drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
+    const blob = await new Promise(done => canvas.toBlob(done, 'image/jpeg', .82)); if (!blob || blob.size > 3 * 1024 * 1024) throw Error('That photo is too large. Try a smaller copy'); return blob;
+  }
+  const api = {shrinkPhoto, uuid, isoDate, day, eventId, totals, rsvp, callbackUrl, createAuthStorage};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.StrokedCore = Object.freeze(api);
 })(typeof window === 'undefined' ? globalThis : window);

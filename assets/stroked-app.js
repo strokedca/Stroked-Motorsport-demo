@@ -3,20 +3,24 @@
  const make=(tag,text)=>{const n=document.createElement(tag);if(text)n.textContent=text;return n;};
  const phone=window.matchMedia('(max-width:650px)');
  const discovery=el('browse').querySelector('.discovery-controls');
- const filterFields=Array.from(discovery.children).slice(0,2),searchField=discovery.lastElementChild;
+ const categoryField=discovery.firstElementChild,filterFields=[discovery.children[1]],searchField=discovery.lastElementChild;
  searchField.classList.add('discovery-search');
  const filters=make('details');filters.id='appDiscoveryFilters';filters.className='app-discovery-filters';filters.open=!phone.matches;
  const filterSummary=make('summary','Filters'),filterValue=make('span');filterValue.className='app-filter-summary';filterSummary.append(filterValue);filters.append(filterSummary);
  const filterOptions=make('div');filterOptions.className='app-filter-options';filterFields.forEach(n=>filterOptions.append(n));filters.append(filterOptions);discovery.prepend(filters);
+ // Categories are one-tap buttons. The original list stays behind them as the single source of the choice.
+ const categories=make('div');categories.className='app-categories';categories.setAttribute('role','group');categories.setAttribute('aria-label','Event category');
+ const shortCategories={'':'All','ATVs / Off-road':'ATVs','Motocross / Dirt track':'Motocross'};
+ for(const option of el('filterCat').options){const b=make('button',shortCategories[option.value]||option.textContent);b.type='button';b.dataset.category=option.value;if(shortCategories[option.value])b.setAttribute('aria-label',option.textContent);b.onclick=()=>{el('filterCat').value=option.value;changeVehicleCategory();};categories.append(b);}
+ categoryField.className='app-category-field';el('filterCat').hidden=true;categoryField.querySelector('label').hidden=true;discovery.before(categories,categoryField);
  const done=make('button','Done');done.type='button';done.className='secondary province-done';done.onclick=()=>{el('provincePicker').open=false;el('provinceSummary').focus();};el('provincePicker').querySelector('.province-options').prepend(done);
  const mobileMenu=el('mobileSiteMenu');if(mobileMenu){mobileMenu.open=!phone.matches;mobileMenu.querySelector('[data-stroked-click]')?.addEventListener('click',()=>{if(phone.matches)mobileMenu.open=false;});}
  phone.addEventListener('change',()=>{filters.open=!phone.matches;if(mobileMenu)mobileMenu.open=!phone.matches;});
  const eyebrow=make('p','Born in PEI, built for Canada.');eyebrow.className='app-eyebrow';el('browse').querySelector('h2').before(eyebrow);
- const hint=make('p','Your category and region choices are remembered on this device.');hint.className='app-preferences';el('advancedSearch').before(hint);
  const quick=make('div');quick.className='app-quick';quick.setAttribute('aria-label','Quick event dates');
- const modes=[['upcoming','Upcoming'],['weekend','This weekend'],['next30','Next 30 days'],['full','All dates']];
- const shortLabels={upcoming:'Upcoming',weekend:'Weekend',next30:'30 days',full:'All dates'};
- for(const [value,label]of modes){const b=make('button');b.type='button';b.dataset.range=value;b.setAttribute('aria-label',label);const full=make('span',label),short=make('span',shortLabels[value]);full.className='date-label-full';short.className='date-label-short';b.append(full,short);b.onclick=()=>{el('filterDateRange').value=value;changeDateRange();};quick.append(b);}el('advancedSearch').before(quick);
+ const modes=[['upcoming','Upcoming'],['weekend','This weekend'],['next30','Next 30 days']];
+ const shortLabels={upcoming:'Upcoming',weekend:'Weekend',next30:'30 days'};
+ for(const [value,label]of modes){const b=make('button');b.type='button';b.dataset.range=value;b.setAttribute('aria-label',label);const full=make('span',label),short=make('span',shortLabels[value]);full.className='date-label-full';short.className='date-label-short';b.append(full,short);b.onclick=()=>{el('filterDateRange').value=value;changeDateRange();};quick.append(b);}{const b=make('button');b.type='button';b.className='secondary';b.dataset.range='past';b.setAttribute('aria-label','Past events archive');const full=make('span','Past events'),short=make('span','Past');full.className='date-label-full';short.className='date-label-short';b.append(full,short);b.onclick=()=>openPastEvents();quick.append(b);}el('advancedSearch').before(quick);filterOptions.append(el('advancedSearch'));
  const eventMore=make('details');eventMore.id='eventFullDetails';eventMore.open=!phone.matches;eventMore.append(make('summary','Full event details & organizer'),el('detailBody'),el('eventExtraActions'));el('rsvpForm').after(eventMore);
  const eventQuick=make('div');eventQuick.id='eventQuickActions';eventQuick.className='event-quick-actions';el('rsvpForm').before(eventQuick);
  const originalOpenEvent=openEvent;openEvent=function(id){
@@ -51,14 +55,14 @@
    nav.querySelectorAll('button').forEach(b=>b.toggleAttribute('aria-current',false));nav.querySelector('[data-destination="'+t+'"]')?.setAttribute('aria-current','page');
  };
 
- function decorate(){filterValue.textContent=(el('filterCat').value==='Cars & trucks'?(el('filterVehicleFocus').value||'All Cars & Trucks'):(el('filterCat').value||'All motorsports'))+' · '+el('provinceSummary').textContent;quick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.range===el('filterDateRange').value)));for(const card of el('cards').querySelectorAll('article.card')){
+ function decorate(){filterValue.textContent=el('provinceSummary').textContent;el('filterStatus').closest('.search-actions').hidden=browsingProvinces()&&!el('filterCat').value&&!document.querySelector('input[name="filterProvince"]:checked');categories.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.category===el('filterCat').value)));quick.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.range===el('filterDateRange').value)));for(const card of el('cards').querySelectorAll('article.card')){
    const action=card.querySelector('button[data-stroked-click^="openEvent"]'),id=action?.getAttribute('data-stroked-click')?.match(/openEvent\('([^']+)'\)/)?.[1],event=state.events.find(e=>e.id===id);if(!event||card.classList.contains('event-card-polished'))continue;
    card.classList.add('event-card-polished');const title=card.querySelector('h3');title.classList.add('card-event-name');if(event.strokedLive){const link=make('a',title.textContent);link.href=v47EventUrl(event);title.replaceChildren(link);}
    const paragraphs=Array.from(card.children).filter(n=>n.tagName==='P');paragraphs[0]?.classList.add('card-organizer');paragraphs[1]?.classList.add('card-when-where');paragraphs[2]?.classList.add('card-rsvp-count');
    const statuses=make('div');statuses.className='card-statuses';card.querySelectorAll(':scope > .sv54-flag,:scope > .event-status').forEach(n=>statuses.append(n));card.append(statuses);
    let media=card.querySelector('.event-card-poster');if(!media){media=make('div');media.className='event-card-poster';card.append(media);}
    const fallback=make('div');fallback.className='event-category-art';const logo=make('img');logo.src='events-logo-1.png';logo.alt='';logo.loading='lazy';fallback.append(logo,make('span',vehicleCategories(event).length===1?window.StrokedVehicles.label(vehicleCategories(event)[0]):'Motorsports events'));media.append(fallback);
-   action.textContent=event.strokedLive?'View event & RSVP':'View event / RSVP';
+   action.textContent='View & RSVP';
  }
  }
  // Every visit starts on All motorsports / All Canada so no events are hidden by an old choice.

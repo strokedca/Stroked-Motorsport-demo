@@ -65,7 +65,7 @@ export async function handleTraffic(request, {apiKey, rateKey, record, recordAct
       throw Error('Invalid record');
     }
     if (data.kind !== undefined && data.kind !== 'action') throw Error('Invalid kind');
-    if (data.kind === 'action' && (!['event_open','share_click'].includes(data.action) || !uuid.test(data.target_id) || !campaigns.has(data.campaign))) throw Error('Invalid action');
+    if (data.kind === 'action' && (!['event_open','share_click','signup_submit'].includes(data.action) || !uuid.test(data.target_id) || !campaigns.has(data.campaign))) throw Error('Invalid action');
   } catch {
     return new Response(null, {status:400, headers});
   }

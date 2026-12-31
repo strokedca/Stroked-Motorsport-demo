@@ -6,6 +6,8 @@
   const db = window.supabase.createClient(config.url, config.publishableKey, {auth:{storage:auth.storage,storageKey:auth.storageKey,persistSession:true,autoRefreshToken:false,detectSessionInUrl:false}});
   window.StrokedTraffic?.mount({db,config})?.start();
   window.StrokedTraffic?.action('event_open', id);
+  // Members do not need the sign-up box.
+  db.auth.getSession().then(({data}) => { if (data?.session) document.getElementById('publicEventJoin')?.remove(); }).catch(() => {});
   document.getElementById('publicEventShare')?.addEventListener('click', async () => {
     window.StrokedTraffic?.action('share_click', id);
     const shareUrl=new URL(document.querySelector('link[rel=canonical]').href);shareUrl.searchParams.set('utm_source','share');shareUrl.searchParams.set('utm_campaign','event-share');const url=shareUrl.href;
