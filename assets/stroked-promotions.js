@@ -105,11 +105,18 @@ window.StrokedPromotions = Object.freeze({
     businessBanner.addEventListener('focusout',event=>{if(businessBanner.contains(event.relatedTarget))return;businessFocus=false;scheduleBusinessRotation();});
     document.addEventListener('visibilitychange',scheduleBusinessRotation);
     reducedMotion?.addEventListener('change',event=>{if(event.matches)businessPaused=true;scheduleBusinessRotation();});
-    function renderBusinesses(rows){
+    const businessSpots=5;let publicLoaded=false,businessStarted=false;
+    const houseAd=()=>({id:'stroked-house-ad',house:true,payload:{title:'Your business could be here',tagline:'Reach riders across Canada',description:'Put your shop, service or gear at the top of the Stroked home page. Ads start at $25 a month.'}});
+    function renderBusinesses(approved){
+      const open=document.body.dataset.strokedAdvertising==='business';
+      const rows=open&&publicLoaded&&approved.length<businessSpots?[...approved,houseAd()]:approved;
+      const firstLoad=!businessStarted&&approved.length>0;if(firstLoad)businessStarted=true;
       const signature=JSON.stringify(rows.map(r=>[r.id,r.payload]));
       if(signature===businessSignature)return;
       const selectedId=businessRows[businessIndex]?.id;
       businessSignature=signature;businessRows=rows;businessIndex=Math.max(0,rows.findIndex(r=>r.id===selectedId));
+      // Start on a random featured business so every one gets a fair share of first views.
+      const featuredCount=approved.filter(r=>r.payload.featured).length||approved.length;if(firstLoad)businessIndex=Math.floor(Math.random()*featuredCount);
       clearTimeout(businessTimer);if(!rows.length)businessHover=false;
       const slides=$('sv56BusinessSlides'),dots=$('sv56BusinessDots');slides.replaceChildren();dots.replaceChildren();$('sv56BusinessStatus').textContent='';
       businessBanner.hidden=!rows.length;$('sv56BusinessControls').hidden=rows.length<2;
@@ -119,6 +126,7 @@ window.StrokedPromotions = Object.freeze({
         if(p.tagline){const line=node('strong',p.tagline);line.className='sv56-business-tagline';copy.append(line);}
         if(p.description){const description=node('p',p.description);description.className='sv56-business-description';copy.append(description);}
         const href=https(p.link);if(href){const link=node('a','Visit business website');link.className='btn';link.href=href;link.target='_blank';link.rel='noopener noreferrer';copy.append(link);}
+        if(row.house){slide.classList.add('sv56-business-house');const see=node('button','See advertising options');see.type='button';see.onclick=()=>$('tabSponsor')?.click();copy.append(see);}
         slide.append(copy);const art=image(p.cover,p.title+' advertisement')||image(p.sponsor_image,p.sponsor_name||p.title);
         if(art){art.className='sv56-business-art';slide.append(art);}else slide.classList.add('sv56-business-text');
         slides.append(slide);
@@ -137,7 +145,7 @@ window.StrokedPromotions = Object.freeze({
     }
     function enhanceEventCards(){const cards=$('cards');for(const card of cards.querySelectorAll('article.card')){const action=card.querySelector('button[data-stroked-click^="openEvent"]'),eventId=action?.getAttribute('data-stroked-click')?.match(/openEvent\('live-([^']+)'\)/)?.[1];const featured=visibleRows().some(r=>r.payload.event_id===eventId&&r.payload.featured&&matches(r.payload,getEvents().find(e=>e.id==='live-'+eventId)?.categories||[]));card.classList.toggle('sv56-featured-event',featured);card.querySelector('.sv56-featured-flag')?.remove();if(featured){const flag=node('small','Featured Event');flag.className='sv56-featured-flag';card.prepend(flag);}}for(const card of Array.from(cards.querySelectorAll('.sv56-featured-event')).reverse())card.parentElement.prepend(card);}
     function renderPublic(){const target=$('sv56PublicPromotions');target.replaceChildren();const selectedCategory=$('filterCat')?.value||'',categoryMatch=p=>matches(p,selectedCategory==='Cars & trucks'&&(!($('filterVehicleFocus')?.value)||$('filterVehicleFocus').value==='Classic & Antique')?['Cars & trucks','Classic cars']:selectedCategory?[selectedCategory]:[]);renderBusinesses(activeRows().filter(r=>r.payload.kind==='Business advertisement'&&categoryMatch(r.payload)));const rows=visibleRows().filter(r=>r.payload.kind!=='Business advertisement'&&categoryMatch(r.payload));board.hidden=!rows.length;for(const row of rows){const p=row.payload,card=node('article');card.className='sv56-public-promotion'+(p.featured?' sv56-featured-promotion':'');card.dataset.promotionId=row.id;const cover=image(p.cover,p.title+' poster');if(cover){cover.className='sv56-promotion-cover';card.append(cover);}const body=node('div');body.className='sv56-promotion-body';const kind=node('small',(p.featured?'Featured Event · ':'')+p.kind);kind.className='sv56-kind';body.append(kind,node('h3',p.title));if(p.tagline)body.append(node('strong',p.tagline));if(p.description)body.append(node('p',p.description));addGallery(body,p);addSponsor(body,p);const related=getEvents().find(e=>e.id==='live-'+p.event_id);if(related){const b=node('button','View event / RSVP');b.type='button';b.onclick=()=>openEvent(related.id);body.append(b);}else{const href=https(p.link);if(href){const a=node('a','Event / charity details');a.href=href;a.target='_blank';a.rel='noopener noreferrer';body.append(a);}}card.append(body);target.append(card);}enhanceEventCards();const selected=getSelectedEvent();if(selected&&$('detailsDialog').open)decorateEventDetail(selected);}
-    async function refreshPublic(){try{const rows=await rpc('public_promotions');publicRows=Array.isArray(rows)?rows:[];renderPublic();}catch{publicRows=[];renderPublic();}}
+    async function refreshPublic(){try{const rows=await rpc('public_promotions');publicRows=Array.isArray(rows)?rows:[];publicLoaded=true;renderPublic();}catch{publicRows=[];publicLoaded=true;renderPublic();}}
     function validateFile(file){if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>5*1024*1024)throw Error('Use JPEG, PNG or WebP images up to 5 MB each.');}
     async function upload(file){validateFile(file);const extension={'image/jpeg':'jpg','image/png':'png','image/webp':'webp'}[file.type],path=environment+'/'+crypto.randomUUID()+'.'+extension;const {error}=await db.storage.from(bucket).upload(path,file,{contentType:file.type,cacheControl:'3600',upsert:false});if(error)throw error;return path;}
     form.addEventListener('submit',async event=>{
