@@ -106,8 +106,12 @@ test('traffic deduplicates retries and monthly visitors, separates visits, prote
     await pg.query("insert into stroked_analytics.daily values((now() at time zone 'America/Halifax')::date-1,1,1,1)");
     await actor(1, 'aal2');
     data = (await report()).rows[0].value;
-    assert.equal(data.days.reduce((sum, day) => sum + day.visitors, 0), 3);
-    assert.equal(data.months[0].visitors, 2, 'monthly visitors are not the sum of daily visitors');
+    // A report covers one month, so on the 1st the day before is in the previous month's report.
+    const day = (await pg.query("select to_char(d,'YYYY-MM-01') this_month,to_char(d-1,'YYYY-MM-01') yesterday_month from (select (now() at time zone 'America/Halifax')::date d) x")).rows[0];
+    const days = [...data.days];
+    if (day.yesterday_month !== day.this_month) days.push(...(await pg.query('select public.stroked_live_v55_admin_traffic_stats($1::date) value', [day.yesterday_month])).rows[0].value.days);
+    assert.equal(days.reduce((sum, row) => sum + row.visitors, 0), 3);
+    assert.equal(data.months.find(row => row.month === day.this_month).visitors, 2, 'monthly visitors are not the sum of daily visitors');
 
     await pg.exec('reset role');
     const earlier = await read('supabase/migrations/20261123175000_earlier_traffic_activity.sql');
