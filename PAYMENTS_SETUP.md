@@ -1,6 +1,6 @@
 # Stroked payments
 
-**Current status: business advertising is open; event upgrade sales stay paused.** `data-stroked-advertising="business"` on the page body shows the business packages and the Featured Businesses strip. Checkout also needs `stroked_payments.settings.enabled` for production and the six business Payment Links to be active in Stripe. The nine event upgrade Payment Links stay inactive. To close all sales, set the attribute back to `paused` and turn the setting off. The Donation checkout, existing payment records and free administrator promotions remain available.
+**Current status: business advertising is open; event upgrade sales stay paused.** `data-stroked-advertising="business"` on the page body shows the business packages and the Featured Businesses strip. Checkout also needs `stroked_payments.settings.enabled` for production and the eight business Payment Links to be active in Stripe. The nine event upgrade Payment Links stay inactive. To close all sales, set the attribute back to `paused` and turn the setting off. The Donation checkout, existing payment records and free administrator promotions remain available.
 
 The owner approved the duration prices and confirmed on 2026-11-12 that Stroked has no GST/HST registration and does not currently collect GST/HST. These payments add no tax. Do not enable a 15% rate or Stripe Tax without a subsequent confirmed registration and appropriate configuration.
 
@@ -8,7 +8,11 @@ The owner approved the duration prices and confirmed on 2026-11-12 that Stroked 
 
 Standard Stripe Payments handles Stroked's own one-time services. There are no subscriptions, automatic renewals, ticket sales, organizer transfers, split payments or Connect accounts in this integration.
 
-The Stripe catalog contains six products and sixteen hosted Payment Links: nine event upgrade durations, six business advertising durations and one customer-chosen site-support amount. All prices are CAD. The approved amounts are in the frontend catalog and the private database catalog. Internal pricing notes are kept separately.
+The Stripe catalog contains six products and eighteen hosted Payment Links: nine event upgrade durations, eight business advertising durations and one customer-chosen site-support amount. All prices are CAD. The approved amounts are in the frontend catalog and the private database catalog. Internal pricing notes are kept separately.
+
+The owner approved the business prices and the refund line "If we can't run your ad, you get a full refund." on 2027-01-01. Refunds are issued in Stripe.
+
+Each catalog row needs both `payment_link` (the https://buy.stripe.com/ address) and `payment_link_id` (the plink_ identifier). Without the identifier, the webhook ignores the payment and the booking stays unpaid.
 
 The compact Donation button opens the live site-support checkout. This is described as a voluntary tip for Stroked's free event-listing service, used for hosting, email and upkeep. No charitable tax receipt is issued. The suggested amount is CA$10 and the minimum is CA$1; the visitor chooses the final amount. No paid placement or extra access is included.
 

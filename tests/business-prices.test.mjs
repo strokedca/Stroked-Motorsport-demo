@@ -19,3 +19,8 @@ test('the price list on the site matches the database after the 2027 price chang
   assert.equal((await pg.query('select bool_or(enabled) as open from stroked_payments.settings')).rows[0].open,false,'the price change does not open checkout');
  }finally{await pg.close();}
 });
+test('the refund promise shows beside the packages and in the business booking form',async()=>{
+ const line="If we can't run your ad, you get a full refund.";
+ assert.ok((await read('../index.html')).includes(line));
+ assert.ok((await read('../assets/stroked-pricing.js')).includes('<p id="strokedBookingRefund">'+line.replace("'","\\'")+'</p>'));
+});
